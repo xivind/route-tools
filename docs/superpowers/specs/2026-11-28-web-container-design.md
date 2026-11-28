@@ -64,7 +64,7 @@ The repository is public, so it must stay generic: nothing specific to the owner
 - A Strava app has one Authorization Callback Domain (plus `localhost` and
   `127.0.0.1`, always allowed), set at strava.com/settings/api. The OAuth
   redirect only works if the host the user opens Route Tools on matches it (for
-  example `sandbox` for `http://sandbox:8001/`). It only matters for new
+  example `myserver` for `http://myserver:8001/`). It only matters for new
   authorizations; other apps refreshing their existing tokens are unaffected.
 - The generator only reads files matching `*.gpx` (case-sensitive on Linux),
   uses the file name as fallback track name and date, and dates a ride by the

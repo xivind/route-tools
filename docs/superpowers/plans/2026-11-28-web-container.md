@@ -316,6 +316,7 @@ class GpxNameTests(unittest.TestCase):
         self.assertEqual(wheel.safe_gpx_name("Tur.GPX", taken), "Tur.gpx")
         self.assertEqual(wheel.safe_gpx_name("../evil.gpx", taken), "evil.gpx")
         self.assertEqual(wheel.safe_gpx_name("C:\\rides\\day 1.gpx", taken), "day 1.gpx")
+        self.assertEqual(wheel.safe_gpx_name(".hidden.gpx", taken), "hidden.gpx")
 
     def test_safe_gpx_name_replaces_unsafe_characters(self):
         self.assertEqual(wheel.safe_gpx_name("Tobermory: 🌨.gpx", set()), "Tobermory_ _.gpx")
@@ -332,7 +333,7 @@ class GpxNameTests(unittest.TestCase):
 Run: `uv run python -m unittest tests.test_web_wheel -v`
 Expected: FAIL (no module `web.wheel`).
 
-- [ ] **Step 3: Implement in `src/web/wheel.py`.** `safe_gpx_name`: take the part after the last `/` or `\`, drop a final `.gpx` (any case), replace every character outside `A-Z a-z 0-9 . _ -` and space with `_`, use `ride` if nothing is left, add `-2`, `-3` … before `.gpx` until the name is not in `taken`. Numbers in `describe_options` use the `:g` format (`100`, `2.5`). Background words: `Dark`, `White`, `Transparent, for light backgrounds`, `Transparent, for dark backgrounds`. The map-scale part appears only for PNG.
+- [ ] **Step 3: Implement in `src/web/wheel.py`.** `safe_gpx_name`: take the part after the last `/` or `\`, drop a final `.gpx` (any case), replace every character outside `A-Z a-z 0-9 . _ -` and space with `_`, strip leading dots and spaces (the generator's `glob("*.gpx")` skips names starting with a dot), use `ride` if nothing is left, add `-2`, `-3` … before `.gpx` until the name is not in `taken`. Numbers in `describe_options` use the `:g` format (`100`, `2.5`). Background words: `Dark`, `White`, `Transparent, for light backgrounds`, `Transparent, for dark backgrounds`. The map-scale part appears only for PNG.
 
 - [ ] **Step 4: Run and see it pass**
 
@@ -373,7 +374,7 @@ Behaviour of `make_wheel`:
 - `first_date`/`last_date`: min and max of `date.fromisoformat(act["date"])`, skipping values that do not parse (the generator falls back to file names); `None` if none parse.
 - Exceptions from the generator (`ValueError`, `WheelSaveError`, `requests.RequestException`, gpxpy errors) are not caught here; Task 10 turns them into banners.
 
-- [ ] **Step 1: Write the failing tests** (reuse the GPX helpers pattern from `tests/test_transit.py`: write two small GPX files on two dates into a temp folder; mock tiles with `patch.object(wheel.load_generator().requests, "get", return_value=white_tiles())`)
+- [ ] **Step 1: Write the failing tests** (`from test_transit import point, write_gpx, white_tiles`: import only these functions, never a `TestCase` class, or its tests run twice. `setUp` creates `self.folder` in a `tempfile.TemporaryDirectory` with two files, `write_gpx(folder / "a.gpx", [[point(60 + i * 0.001, i * 60, 10 + i) for i in range(11)]])` and the same with `date="2026-05-02"` as `b.gpx`; `tearDown` removes it. Wrap the PNG test in `patch.object(wheel.load_generator().requests, "get", return_value=white_tiles())`.)
 
 ```python
 class MakeWheelTests(unittest.TestCase):
@@ -457,10 +458,10 @@ class AuthTests(unittest.TestCase):
         self.auth = strava.StravaAuth("123", "secret", session=self.session)
 
     def test_authorize_url_has_scope_redirect_and_state(self):
-        url = self.auth.authorize_url("http://sandbox:8001/strava/callback")
+        url = self.auth.authorize_url("http://myserver:8001/strava/callback")
         query = parse_qs(urlsplit(url).query)
         self.assertEqual(query["scope"], ["activity:read_all"])
-        self.assertEqual(query["redirect_uri"], ["http://sandbox:8001/strava/callback"])
+        self.assertEqual(query["redirect_uri"], ["http://myserver:8001/strava/callback"])
         self.assertEqual(query["state"], [self.auth.state])
 
     def test_complete_rejects_wrong_state(self):
@@ -537,7 +538,7 @@ git commit -m "Add Strava sign-in with tokens kept in memory"
     - `fetch_streams(self, activity_id: int) -> dict`: GET `f"{API_URL}/activities/{activity_id}/streams"` with `keys="latlng,altitude,time"`, `key_by_type="true"`; returns the JSON.
     - Every GET sends `Authorization: Bearer <auth.access_token()>`, `timeout=30`. Answers: 401 → `auth.disconnect()` and `NotConnectedError("Strava did not accept the sign-in.")`; 429 → `RateLimitError(retry_at=next_quarter_hour(now), needed=None)`; other status ≥ 400 → `StravaError(f"Strava answered with an error (HTTP {status}). Try again later.")`; `requests.RequestException` → `StravaError("Strava could not be reached. Check the server's internet connection and try again.")`.
 
-- [ ] **Step 1: Write the failing tests** (build activity dicts with a helper `summary(id, sport_type="Ride", commute=False, start="2026-06-30T07:00:00Z", local="2026-06-30T09:00:00Z", polyline="abc")`; responses are `Mock(status_code=200, headers={...})` with `.json.return_value`)
+- [ ] **Step 1: Write the failing tests** (build activity dicts with a module-level helper `summary(id, sport_type="Ride", commute=False, start="2026-06-30T07:00:00Z", local="2026-06-30T09:00:00Z", polyline="abc")` returning `{"id": id, "name": f"Ride {id}", "sport_type": sport_type, "commute": commute, "start_date": start, "start_date_local": local, "distance": 52300.0, "total_elevation_gain": 640.0, "map": {"summary_polyline": polyline}}`; responses are `Mock(status_code=200, headers={...})` with `.json.return_value`)
 
 ```python
 class RideTests(unittest.TestCase):
@@ -797,7 +798,7 @@ git commit -m "Add a one-at-a-time background job runner"
 - Consumes: `WheelOptions`, `DEFAULT_OPTIONS`, `describe_options` (Task 3); `StravaAuth`, `StravaClient` (Tasks 5-6); `JobRunner` (Task 8); `formatting` (Task 2).
 - Produces:
   - In `src/web/main.py`: `app = FastAPI()`, `templates = Jinja2Templates(directory=<this folder>/"templates")` with the `formatting` functions registered as Jinja filters (`km`, `metres`, `ride_date`, `date_range`, `file_size`), static files mounted at `/static`.
-  - `@dataclass class AppState`: `auth: StravaAuth | None` (`None` when `STRAVA_CLIENT_ID` or `STRAVA_CLIENT_SECRET` is empty), `client: StravaClient | None` (`StravaClient(auth)` when `auth` exists), `source: str = "gpx"`, `uploads: dict[str, bytes]` (safe name → bytes, in upload order), `upload_errors: dict[str, str]`, `fetch: FetchResult | None`, `options: WheelOptions = DEFAULT_OPTIONS`, `result: WheelResult | None`, `result_version: int = 0`, `jobs: JobRunner`, `banner: dict | None`, `toast: str | None`.
+  - `@dataclass class AppState`: `auth: StravaAuth | None` (`None` when `STRAVA_CLIENT_ID` or `STRAVA_CLIENT_SECRET` is empty), `client: StravaClient | None` (`StravaClient(auth)` when `auth` exists), `source: str = "gpx"`, `uploads: dict[str, bytes]` (safe name → bytes, in upload order), `upload_errors: dict[str, str]`, `fetch: FetchResult | None`, `options: WheelOptions = DEFAULT_OPTIONS`, `result: WheelResult | None`, `result_version: int = 0`, `view: str = "empty"` (what `#main` shows when no job runs: `"empty"`, `"rides"` or `"result"`), `chosen: set[int] | None` (ride ids ticked for the last Strava wheel), `jobs: JobRunner`, `banner: dict | None`, `toast: str | None`.
   - `state: AppState` (module global) and `reset_state() -> None`, which rebuilds it from the environment (tests call it in `setUp`).
   - `render_page(request) -> HTMLResponse` builds `index.html` from `state`.
   - Routes: `GET /` (page), `GET /health` (`{"status": "ok"}`), `GET /source/{name}` (`name` is `gpx` or `strava`; sets `state.source`; returns `_side.html`; 404 otherwise).
@@ -818,7 +819,7 @@ Layout and look come from the sketches (`1-gpx-ready.html` is the reference for 
 - `static/htmx.min.js`: download `https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js` and commit it.
 - `static/main.js`: empty for now except a `DOMContentLoaded`/`htmx:load` hook that updates the map-scale value text when the range moves (`100 %`). Tasks 10-11 add more.
 
-- [ ] **Step 1: Write the failing tests** (`setUp`: set or clear `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` with `patch.dict(os.environ, ...)`, call `main.reset_state()`, create `TestClient(main.app)`)
+- [ ] **Step 1: Write the failing tests** (`setUp`: remove `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` from the environment for the test with `patch.dict(os.environ)` started in `setUp` and stopped with `addCleanup`, so a developer's own variables do not leak in; call `main.reset_state()`; create `self.client = TestClient(main.app)`. Tests look for exact attribute strings, so write attributes in the order the tests show: `name`, `value`, then `form`, then `checked`.)
 
 ```python
 class ShellTests(unittest.TestCase):
@@ -862,7 +863,7 @@ Expected: FAIL (no module `web.main`).
 - [ ] **Step 4: Run the tests and look at the page**
 
 Run: `uv run python -m unittest tests.test_web_app -v` → all OK.
-Then run the app (`cd src && uv run uvicorn web.main:app --reload --log-config web/uvicorn_log_config.ini` once Task 12 exists; until then without `--log-config`) and compare http://localhost:8000 with `design/route-tools/sketches/1-gpx-ready.html` in a browser, at desktop width and at about 400 px. If you cannot open a browser, write that under **Not verified**.
+Then run the app (`cp .env.example .env` once if there is no `.env`; empty values are fine without Strava. Then `cd src && uv run --env-file ../.env uvicorn web.main:app --reload --log-config web/uvicorn_log_config.ini` once Task 12 exists; until then without `--log-config`) and compare http://localhost:8000 with `design/route-tools/sketches/1-gpx-ready.html` in a browser, at desktop width and at about 400 px. If you cannot open a browser, write that under **Not verified**.
 
 - [ ] **Step 5: Commit**
 
@@ -885,18 +886,20 @@ git commit -m "Add web app shell, layout and static files"
 - Produces:
   - `POST /gpx` (multipart, field `files`, several files): replaces `state.uploads` with the new files under `safe_gpx_name`s. A non-GPX name rejects the whole upload with `state.upload_errors["files"] = f"Only .gpx files can be added: {name}"` and keeps the old uploads. Returns `_source_gpx.html`.
   - `POST /gpx/clear`: empties `state.uploads`, returns `_source_gpx.html` (the "Change files" button in the result view posts here).
-  - `POST /generate` (form `wheel-form`): (1) `parse_options`; on errors respond with `_side.html` showing the errors and headers `HX-Retarget: #side`, `HX-Reswap: outerHTML`. (2) With source `gpx` and no uploads: same, with the error `Add at least one GPX file.` under the file list. (3) If a job is running, respond 409 with a banner `Another job is running` / `Wait until it is done, then try again.` (4) Otherwise store `state.options`, start the job `("wheel", "Making wheel", work)` and respond with `_status.html` for `#main` plus `_side.html` with `busy=True` as an out-of-band swap (`hx-swap-oob="true"`).
-  - The `work` function: in a `tempfile.TemporaryDirectory()`, `progress(0, None, "Preparing rides")`, write each upload as `<name>` (Task 11 adds the Strava source), `progress(0, None, "Making wheel and downloading map tiles")` for PNG or `"Making wheel"` for HTML, then `return make_wheel(Path(tmp), options)`.
-  - `GET /status`: if a job is running → `_status.html` (polling continues). If it finished → stores the outcome (`state.result` and `state.result_version += 1` on success, or `state.banner` from `banner_for(error)`), and returns the main content (`_result.html` or `_banner.html`) plus `_side.html` (not busy) out-of-band and, on success, `_toast.html` with `Wheel ready` out-of-band into `#toasts` (`hx-swap-oob="beforeend:#toasts"`). With no job → the current main content.
-  - `GET /` shows the same main content as `/status` would (the status card while a job runs, then the result, banner, ride list or empty state), and `_side.html` with `busy` while a job runs.
+  - `POST /generate` (form `wheel-form`): (1) `parse_options`; on errors respond with `_side.html` showing the errors and headers `HX-Retarget: #side`, `HX-Reswap: outerHTML`. (2) With source `gpx` and no uploads: same, with the error `Add at least one GPX file.` under the file list. (3) If a job is running, respond with status 200 (htmx 2 does not swap 4xx answers by default), a banner `Another job is running` / `Wait until it is done, then try again.` and, below it, `_status.html` for the running job, so the page keeps following it; no second job is started. (4) Otherwise store `state.options`, start the job `("wheel", "Making wheel", work)` and respond with `_status.html` for `#main` plus `_side.html` with `busy=True` as an out-of-band swap (`hx-swap-oob="true"`).
+  - The `work` function: copy its inputs (`dict(state.uploads)`, the options) before starting the job, so later requests cannot change them. In a `tempfile.TemporaryDirectory()`: `progress(0, None, "Preparing rides")`, write each upload as `<name>` (Task 11 adds the Strava source), `progress(0, None, "Making wheel and downloading map tiles")` for PNG or `"Making wheel"` for HTML, then `return make_wheel(Path(tmp), options)`.
+  - **Main content** (one helper, used by `/status`, `/` and later routes): while a job runs, `_status.html`. Otherwise a pending `state.banner` (rendered once, then set to `None`) followed by the content for `state.view`: `"result"` → `_result.html`, `"rides"` → `_rides.html` (Task 11), `"empty"` → `_empty.html`. A banner therefore sits above the view it belongs to, and the page shows at most one banner.
+  - `GET /status`: if a job is running → `_status.html` (polling continues). If it finished → stores the outcome (`state.result`, `state.result_version += 1` and `state.view = "result"` on success; on an error `state.banner = banner_for(error, status.kind)` and the view stays as it was), and returns the main content plus `_side.html` (not busy) out-of-band and, on success, the toast `Wheel ready` out-of-band. With no job → the main content.
+  - Toasts out-of-band: htmx strips the element that carries `hx-swap-oob="beforeend:#toasts"` and inserts only its children, so wrap the toast: `<div hx-swap-oob="beforeend:#toasts"><div class="toast" role="status">…</div></div>`.
+  - `GET /` shows the main content and `_side.html` with `busy` while a job runs; a pending `state.toast` is rendered inside `#toasts` and then set to `None`.
   - `GET /result/{name}`: serves `state.result.files[name]` (`image/png` for `.png`, `text/html; charset=utf-8` for `.html`), 404 if no result or no such file; `?download=1` adds `Content-Disposition: attachment; filename="<name>"`.
-  - `banner_for(error: BaseException) -> dict` with keys `title`, `text`, and optional `retry: bool`. Exact copy:
+  - `banner_for(error: BaseException, kind: str = "wheel") -> dict` with keys `title`, `text`, and `retry`: `None`, or the job kind to repeat (`"wheel"` or `"fetch"`) for rows marked (retry). The first matching row wins, so keep the rows in this order. Exact copy:
 
 | Error | title | text |
 |---|---|---|
 | `NoTracksError` | `No rides to draw` | `None of the rides had a usable GPS track. Check that the files are GPX files with track points.` |
 | `requests.RequestException` | `Could not download the map` | `OpenStreetMap did not answer, so the PNG could not be made. Check the server's internet connection and try again.` (retry) |
-| `gpxpy.gpx.GPXException` or `xml.etree.ElementTree.ParseError` | `A GPX file could not be read` | `One of the files is not valid GPX. Remove it and try again.` |
+| `gpxpy.gpx.GPXException` (broken XML raises its subclass `GPXXMLSyntaxException`; checked) or `UnicodeDecodeError` (the generator reads files as UTF-8; must come before the `ValueError` row) | `A GPX file could not be read` | `One of the files is not valid GPX. Remove it and try again.` |
 | `ValueError` or the generator's `WheelSaveError` | `The wheel could not be made` | `str(error)` |
 | anything else | `Something went wrong` | `The wheel could not be made. The details are in the log (docker logs route-tools).` |
 
@@ -905,12 +908,13 @@ git commit -m "Add web app shell, layout and static files"
 Templates and behaviour (match `2-making-wheel.html`, `3-result.html`, `6-errors.html`):
 - `_source_gpx.html`: wrap the drop zone in `<form hx-post="/gpx" hx-encoding="multipart/form-data" hx-trigger="change" hx-target="#source-panel" hx-swap="outerHTML">`; show `upload_errors["files"]` inline.
 - `_options.html`: `wheel-form` gets `hx-post="/generate" hx-target="#main" hx-swap="innerHTML"`.
+- `_source_gpx.html` file list: `1 file` / `N files` (singular for one); the result view's Rides card likewise `1 GPX file` / `N GPX files`.
 - `_status.html`: a card with `aria-live="polite"`, the stage as `label`, the bar (determinate width `done/total` when `total` is set, else the sliding segment), the progress label line, and for a PNG generation the line `A PNG usually takes 10 to 40 seconds.` The element polls: `hx-get="/status" hx-trigger="every 1s" hx-swap="outerHTML"`.
-- `_result.html`: heading `date_range(first, last)` (omit if no dates), the line `PNG image, <background>, <width> × <height> px` (read the size with Pillow) or `Interactive pages, <background>`, the download button(s) (`Download PNG`; or `Download wheel page` and `Download day page`, both with `download` icon, as links to `/result/<name>?download=1`), the totals row (`Distance` km, `Elevation gain` metres, `Rides`, `Elapsed time` as the generator's string, `Train or ferry` `≈ N km` only when `transit_km > 0`), then the frame: PNG as `<img src="/result/activity_wheel.png?v={version}" alt="Activity wheel">`; HTML as `<iframe src="/result/activity_wheel.html?v={version}" title="Interactive activity wheel">` at 760 px height. Frame ground: `wheel-dark-ground` for dark, `wheel-white-ground` with a `line` border for white, the checkerboard for transparent. Below the downloads for HTML, the small text `Put both files in the docs folder to publish them on GitHub Pages.`
+- `_result.html`: heading `date_range(first, last)` (omit if no dates), the line `PNG image, <background>, <width> × <height> px` (read the size with Pillow; numbers with thousands separators, `2,432 × 2,334 px`; `<background>` is the lowercase background word from `describe_options`) or `Interactive pages, <background>`, the download button(s) (`Download PNG`; or `Download wheel page` and `Download day page`, both with `download` icon, as links to `/result/<name>?download=1`), the totals row (`Distance` km, `Elevation gain` metres, `Rides`, `Elapsed time` as the generator's string, `Train or ferry` `≈ N km` only when `transit_km > 0`), then the frame: PNG as `<img src="/result/activity_wheel.png?v={version}" alt="Activity wheel">`; HTML as `<iframe src="/result/activity_wheel.html?v={version}" title="Interactive activity wheel">` at 760 px height. Frame ground: `wheel-dark-ground` for dark, `wheel-white-ground` with a `line` border for white, the checkerboard for transparent. Below the downloads for HTML, the small text `Put both files in the docs folder to publish them on GitHub Pages.`
 - In the result view the "Rides" card shows `N GPX files` / `<first name> and N-1 more` and a `Change files` button (`hx-post="/gpx/clear"`, target `#source-panel`), as in `3-result.html`.
-- `_banner.html`: as in `6-errors.html`; a `Try again` button (resubmits `wheel-form`: `hx-post="/generate" hx-include="#wheel-form"`) when `retry`; a close button that removes the banner.
+- `_banner.html`: as in `6-errors.html`; when `retry` is `"wheel"`, a `Try again` button that resubmits the options (`hx-post="/generate" hx-include="#wheel-form" hx-target="#main" hx-swap="innerHTML"`; Task 11 adds `"fetch"`); a close button that removes the banner.
 - `_toast.html`: as in the sketches; `role="status"`.
-- `main.js`: toasts close after 6 seconds; the timer pauses while the toast is hovered or focused; the close button removes it at once.
+- `main.js`: toasts close after 6 seconds; the timer pauses while the toast is hovered or focused; the close button removes it at once. Start the timer for toasts present at page load and for toasts htmx inserts later (`htmx:load`).
 
 - [ ] **Step 1: Write the failing tests** (`GPX_DAY1`/`GPX_DAY2` are small GPX documents as bytes on 1 and 2 May 2026, built like the helpers in `tests/test_transit.py`; `self.tiles()` returns `patch.object(wheel.load_generator().requests, "get", return_value=white_tiles())`; after a POST that starts a job call `main.state.jobs.join()`, then `GET /status`)
 
@@ -970,9 +974,23 @@ class GpxFlowTests(unittest.TestCase):
         gate = threading.Event()
         main.state.jobs.start("fetch", "Fetching from Strava", lambda progress: gate.wait(5))
         response = self.client.post("/generate", data={})
+        self.assertEqual(main.state.jobs.status.kind, "fetch")
         gate.set()
-        self.assertEqual(response.status_code, 409)
+        main.state.jobs.join()
+        self.assertEqual(response.status_code, 200)
         self.assertIn("Another job is running", response.text)
+        self.assertIn('hx-get="/status"', response.text)
+
+    def test_failed_map_download_keeps_view_and_offers_retry(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        with patch.object(wheel.load_generator().requests, "get", side_effect=requests.ConnectionError()):
+            self.client.post("/generate", data={"output": "png"})
+            main.state.jobs.join()
+        html = self.client.get("/status").text
+        self.assertIn("Could not download the map", html)
+        self.assertIn("Try again", html)
+        self.assertIn("Your wheel appears here", html)
+        self.assertNotIn("Could not download the map", self.client.get("/").text)
 
     def test_options_errors_are_shown_inline(self):
         self.upload(("a.gpx", GPX_DAY1))
@@ -1004,18 +1022,23 @@ git commit -m "Add GPX upload, wheel generation with progress, result and downlo
 ### Task 11: Strava connect, fetch and choose rides
 
 **Files:**
-- Modify: `src/web/main.py`, `src/web/templates/_header.html`, `src/web/templates/_source_strava.html`, `src/web/templates/_status.html`, `src/web/static/main.js`
+- Modify: `src/web/main.py`, `src/web/templates/_header.html`, `src/web/templates/_source_strava.html`, `src/web/templates/_status.html`, `src/web/templates/_banner.html`, `src/web/templates/_result.html`, `src/web/static/main.js`
 - Create: `src/web/templates/_rides.html`, `src/web/static/strava/` (Strava's official artwork)
 - Test: `tests/test_web_app.py` (add a class)
 
 **Interfaces:**
 - Consumes: `StravaAuth`, `StravaClient`, `fetch_rides`, `FetchResult`, `streams_to_gpx`, `gpx_file_name`, `StravaError`, `NotConnectedError`, `RateLimitError`, `TooManyRidesError` (Tasks 5-7); everything from Task 10.
 - Produces:
+  - Pitfall: `main.py` has a module global named `state`, the callback has a query parameter named `state`, and the fetch form has a field named `from` (a Python keyword). Name the Python parameters differently and map them with aliases, for example `oauth_state: str = Query("", alias="state")` and `first: str = Form("", alias="from")`.
+  - All `/strava/...` routes answer 404 when Strava is not set up (`state.auth is None`).
   - `GET /strava/connect`: 303 redirect to `state.auth.authorize_url(str(request.url_for("strava_callback")))`.
-  - `GET /strava/callback` (name `strava_callback`; query `code`, `state`, `error`): on `error` (for example `access_denied`) set the banner `Strava access was not given` / `No rides can be fetched until you connect and allow access.`; else `state.auth.complete(code, state)` and set the toast `Connected to Strava`, or on `StravaError` the banner `Could not connect to Strava` / `str(error)`. Always 303 redirect to `/`, with `state.source = "strava"`. `GET /` shows and then clears a pending banner or toast.
-  - `POST /strava/fetch` (form `from`, `to` as `YYYY-MM-DD`, `include_commutes`): sets `state.source = "strava"`; inline errors (exact): `Choose a from date.`, `Choose a to date.`, `From date is after to date.`, returned like Task 10's inline errors (`#side` retarget). Not connected → banner. Busy → 409 as in Task 10. Otherwise start `("fetch", "Fetching from Strava", lambda progress: fetch_rides(state.client, first, last, include, progress))` and respond like `/generate`.
-  - On a finished fetch, `GET /status` stores `state.fetch`, returns `_rides.html`, the side (not busy) out-of-band, and the toast `Fetched {len(rides)} rides`.
-  - `POST /generate` with `state.source == "strava"`: reads the ticked ride ids from the repeated form field `ride`; none ticked → inline error `Choose at least one ride.` shown in the ride list (`HX-Retarget: #main`); otherwise the work function writes `streams_to_gpx(ride, state.fetch.streams[ride.id])` to `gpx_file_name(ride)` for each ticked usable ride, then proceeds as in Task 10.
+  - `GET /strava/callback` (name `strava_callback`; query `code`, `state`, `scope`, `error`): on `error` (for example `access_denied`), or when `scope` does not contain `activity:read` (the user unticked activity access on Strava's page), set the banner `Strava access was not given` / `No rides can be fetched until you connect and allow access to your activities.`; else `state.auth.complete(code, oauth_state)` and set the toast `Connected to Strava`, or on `StravaError` the banner `Could not connect to Strava` / `str(error)`. Always 303 redirect to `/`, with `state.source = "strava"`.
+  - `POST /strava/fetch` (form `from`, `to` as `YYYY-MM-DD`, `include_commutes`): sets `state.source = "strava"`; inline errors (exact): `Choose a from date.`, `Choose a to date.`, `From date is after to date.`, returned like Task 10's inline errors (`#side` retarget). Not connected → `#main` gets the `NotConnectedError` banner. Busy → as in Task 10. Otherwise start `("fetch", "Fetching from Strava", lambda progress: fetch_rides(state.client, first, last, include, progress))` and respond like `/generate`.
+  - On a finished fetch, `GET /status` stores `state.fetch`, sets `state.chosen = None` and `state.view = "rides"`, returns the main content (the ride list), the side (not busy) out-of-band, and the toast `Fetched {len(rides)} rides`.
+  - `POST /generate` with `state.source == "strava"`: reads the ticked ride ids from the repeated form field `ride`; none ticked → inline error `Choose at least one ride.` shown above the ride list (respond with `_rides.html` and the headers `HX-Retarget: #main`, `HX-Reswap: innerHTML`); otherwise store `state.chosen`, and the work function writes `streams_to_gpx(ride, streams[ride.id])` to `gpx_file_name(ride)` for each ticked usable ride (copy the rides and streams before starting), then proceeds as in Task 10.
+  - `_rides.html` ticks the rides in `state.chosen` when it is set, otherwise every usable ride.
+  - Which view `#main` shows when the source changes (`GET /source/{name}` returns `_side.html` and, when the view changes, the main content out-of-band as `<div id="main" hx-swap-oob="innerHTML">…</div>`): `/source/gpx` while `view == "rides"` → `"result"` if a result exists, else `"empty"`. `/source/strava` while `view == "empty"` and a fetch exists → `"rides"`. Otherwise the view is unchanged.
+  - In the result view, when `state.source == "strava"`, the "Rides" card shows `{n} rides from Strava` / `{date_range}` and a `Change rides` button (`hx-get="/rides" hx-target="#main" hx-swap="innerHTML"`). `GET /rides` sets `state.view = "rides"` and returns the ride list (404 without a fetch).
   - `banner_for` gains (before the generic rows):
 
 | Error | title | text |
@@ -1029,13 +1052,14 @@ git commit -m "Add GPX upload, wheel generation with progress, result and downlo
 Templates and behaviour (match `4-strava-fetching.html`, `5-strava-choose-rides.html`, `6-errors.html`):
 - Strava artwork: download the official "Connect with Strava" button (orange, `@2x` PNG or SVG) and the "Powered by Strava" logo from https://developers.strava.com/guidelines/ into `src/web/static/strava/`, unchanged. Use the button as the link to `/strava/connect` (alt text `Connect with Strava`) in `#conn` and in the "not connected" banner, and show "Powered by Strava" under the fetch form. If the download is not possible, use a plain link with the text `Connect with Strava`, keep the dashed placeholder style from the sketches for "Powered by Strava", and record it under **Blocked**.
 - `_header.html` `#conn`: success badge `Connected to Strava` when connected; otherwise the neutral badge `Strava not connected` and the connect button.
-- `_source_strava.html`: when not connected, the text `Connect to Strava to fetch your rides.` and the connect button; when connected, the fetch form (`hx-post="/strava/fetch" hx-target="#main" hx-swap="innerHTML"`), with the button label `Fetch again` once `state.fetch` exists.
+- `_source_strava.html`: when not connected, the text `Connect to Strava to fetch your rides.` and the connect button; when connected, the fetch form (`<form id="fetch-form" hx-post="/strava/fetch" hx-target="#main" hx-swap="innerHTML">`), with the button label `Fetch again` once `state.fetch` exists. The dates last used stay filled in.
+- `_banner.html`: when `retry` is `"fetch"`, the `Try again` button resends the fetch form (`hx-post="/strava/fetch" hx-include="#fetch-form" hx-target="#main" hx-swap="innerHTML"`). The `StravaError` row's retry repeats the fetch, since only the fetch job talks to Strava.
 - `_status.html` for a fetch: determinate bar with `Fetching ride {done} of {total}` and the ride name on the right; while `total` is `None`, the sliding segment and `Finding rides`.
 - `_rides.html`: heading `Rides from Strava` with `route` icon and the count text `{chosen} of {listed} chosen · {km(chosen distance)}`; a grey strip with `Choose all` and `Choose none`; one row per listed ride (sorted by start): checkbox `name="ride" value="{id}" form="wheel-form"`, ticked when usable, disabled when not; a 12 px day swatch; name; `ride_date(local_date)`; a neutral `Commute` badge (`briefcase`) for commutes; for rides without GPS a neutral badge with the sport type shortened (`VirtualRide` → `Virtual`) and `No GPS track` (`map-pin-off`), row muted; on the right `km · metres`. Under the list the small text `The coloured dot is the ride's colour in the wheel. Rides without a GPS track cannot be drawn.` Each row carries `data-date="{local_date}"` and `data-km="{distance}"`.
 - The "Make wheel" button label in the options card is `Make wheel from {n} rides` while the Strava ride list is shown.
 - `main.js`: when a ride checkbox changes or `Choose all`/`Choose none` is pressed, recompute: the count text, the button label, and the day swatches (walk the ticked rows in order, give each new `data-date` the next of the seven colours `var(--wheel-day-1)` … `var(--wheel-day-7)`, starting again after seven; unticked rows get no colour). Do the same once when the list is inserted. The colours match the generator, which assigns them by date in the same order.
 
-- [ ] **Step 1: Write the failing tests** (import `summary` and `token_response` from `test_web_strava`; `setUp` sets the two env variables, calls `reset_state()`, creates `self.session = Mock()` and sets it as `main.state.auth.session` and `main.state.client.session`)
+- [ ] **Step 1: Write the failing tests** (import the functions `summary` and `token_response` from `test_web_strava`, never its `TestCase` classes; `setUp` sets the two env variables, calls `reset_state()`, creates `self.session = Mock()` and sets it as `main.state.auth.session` and `main.state.client.session`)
 
 ```python
 class StravaFlowTests(unittest.TestCase):
@@ -1047,13 +1071,21 @@ class StravaFlowTests(unittest.TestCase):
     def test_callback_connects_and_shows_toast(self):
         self.client.get("/strava/connect", follow_redirects=False)
         self.session.post.return_value = token_response()
-        page = self.client.get(f"/strava/callback?code=abc&state={main.state.auth.state}").text
+        page = self.client.get(
+            f"/strava/callback?code=abc&scope=read,activity:read_all&state={main.state.auth.state}").text
         self.assertIn("Connected to Strava", page)
         self.assertTrue(main.state.auth.connected)
 
     def test_denied_callback_shows_banner(self):
         page = self.client.get("/strava/callback?error=access_denied&state=x").text
         self.assertIn("Strava access was not given", page)
+
+    def test_callback_without_activity_scope_shows_banner(self):
+        self.client.get("/strava/connect", follow_redirects=False)
+        self.session.post.return_value = token_response()
+        page = self.client.get(f"/strava/callback?code=abc&scope=read&state={main.state.auth.state}").text
+        self.assertIn("Strava access was not given", page)
+        self.assertFalse(main.state.auth.connected)
 
     def test_fetch_validates_dates(self):
         self.connect()
@@ -1071,10 +1103,24 @@ class StravaFlowTests(unittest.TestCase):
         self.assertIn("Fetched 2 rides", html)
         self.assertIn('name="ride" value="1" form="wheel-form" checked', html)
         self.assertIn("No GPS track", html)
-        self.client.get("/source/strava")
         self.client.post("/generate", data={"output": "html", "ride": ["1"]})
         main.state.jobs.join()
-        self.assertIn("Wheel ready", self.client.get("/status").text)
+        finished = self.client.get("/status").text
+        self.assertIn("Wheel ready", finished)
+        self.assertIn("Change rides", finished)
+        self.assertEqual(main.state.chosen, {1})
+        self.assertIn('name="ride" value="1" form="wheel-form" checked', self.client.get("/rides").text)
+        self.client.get("/source/gpx")
+        self.assertEqual(main.state.view, "result")
+
+    def test_gpx_tab_hides_ride_list(self):
+        self.connect()
+        main.state.fetch = strava.FetchResult(rides=[strava.ride_from_summary(summary(1))], streams={})
+        main.state.view = "rides"
+        html = self.client.get("/source/gpx").text
+        self.assertIn('hx-swap-oob="innerHTML"', html)
+        self.assertIn("Your wheel appears here", html)
+        self.assertEqual(main.state.view, "empty")
 
     def test_generate_without_chosen_rides(self):
         self.connect()
@@ -1168,6 +1214,9 @@ FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /usr/local/bin/uv
 
+# Newer slim images leave out tzdata; without it TZ is ignored and the clock stays UTC.
+RUN apt-get update && apt-get install -y --no-install-recommends tzdata && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
@@ -1236,9 +1285,9 @@ Keep every existing section and its text. Add and adjust only this:
 
 1. Under the title, one sentence that the wheel can be made from the command line or from a small web app that runs in Docker and can fetch rides from Strava.
 2. **Prerequisites:** keep the pip line for the CLI; add that with uv, `uv sync` installs everything, including the web app.
-3. New section **Web app** (after "Run script" and its subsections): what it does (GPX upload or Strava, every CLI option, PNG or interactive pages, totals, downloads; nothing is stored, everything is gone after a restart); running it locally (`uv sync`, then `cd src && uv run uvicorn web.main:app --log-config web/uvicorn_log_config.ini`, open http://localhost:8000).
+3. New section **Web app** (after "Run script" and its subsections): what it does (GPX upload or Strava, every CLI option, PNG or interactive pages, totals, downloads; nothing is stored, everything is gone after a restart); running it locally (`uv sync`; `cp .env.example .env` once, empty values are fine without Strava; then `cd src && uv run --env-file ../.env uvicorn web.main:app --log-config web/uvicorn_log_config.ini`, open http://localhost:8000).
 4. New section **Strava API app**: create or reuse an API application at https://www.strava.com/settings/api; set "Authorization Callback Domain" to the host name you open the app on (for example `localhost`, or your server's name if you open `http://myserver:8001`); `localhost` always works; put Client ID and Client Secret in `.env` (copy `.env.example`); after each restart press "Connect with Strava" once; tokens stay in memory only. Several apps can share one Strava API application, and then they share its request limit (by default 100 read requests per 15 minutes and 1,000 per day); the web app keeps 10 requests free and fetches at most 90 rides at a time. Only rides are fetched, of every cycling type; commutes only when "Include commutes" is ticked.
-5. New section **Docker**: copy `.env.example` to `.env` and fill it in; adjust `HOST_PORT` and `TIMEZONE` at the top of `create-container-route-tools.sh`; run it; open `http://<host>:8001`; logs with `docker logs route-tools`; the CLI inside the container with `docker exec route-tools python generate-wheel.py ...` (GPX files must be inside the container, for example with `docker cp`).
+5. New section **Docker**: copy `.env.example` to `.env` and fill it in; adjust `HOST_PORT` and `TIMEZONE` at the top of `create-container-route-tools.sh` (set `TIMEZONE` to your own, for example `Europe/Oslo`, so the from and to dates match your local days); run it; open `http://<host>:8001`; logs with `docker logs route-tools`; the CLI inside the container with `docker exec route-tools python generate-wheel.py ...` (GPX files must be inside the container, for example with `docker cp`).
 6. **Publish on GitHub Pages:** add that interactive pages downloaded from the web app keep their names (`activity_wheel.html`, `activity_wheel_day.html`) and go into `docs/` the same way.
 7. **How to use with Strava Data:** add a first line that the web app can fetch rides directly (see "Strava API app"); the export steps stay as the alternative.
 
@@ -1285,11 +1334,12 @@ git commit -m "Document the web app, Strava setup and Docker in the README"
 ```bash
 uv run python -m unittest discover -s tests -v
 git diff main --stat -- src/generate-wheel.py src/templates tests/test_interactive_wheel.py tests/test_transit.py tests/test_wheel_layout.py
-git grep -nE "STRAVA_CLIENT_SECRET=.+|/home/|client_secret\": \"[^\"]{8,}"
+git grep -nE "STRAVA_CLIENT_SECRET=.+|client_secret\": \"[^\"]{8,}"
+git grep -n "/home/" -- ':!docs/superpowers' ':!tests/test_web_container.py'
 uv run python src/generate-wheel.py --help
 ```
 
-Expected: all tests OK; the diff prints nothing; the grep prints nothing (test values such as `"secret"` are fine); `--help` prints the CLI usage unchanged.
+Expected: all tests OK; the diff prints nothing; both greps print nothing (test values such as `"secret"` are fine; the excluded files mention `/home/` only as a pattern); `--help` prints the CLI usage unchanged.
 
 - [ ] **Step 2: Walk through the app by hand** (if you can run a browser): GPX upload → PNG; same files → interactive pages with white and transparent backgrounds; an invalid option; a non-GPX file; the page at about 400 px width. Compare each screen with its sketch. Record what you checked and what differs.
 

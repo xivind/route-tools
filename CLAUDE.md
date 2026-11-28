@@ -7,7 +7,7 @@ Guidance for AI coding agents (Claude Code or any other) working in this reposit
 Route Tools makes an "activity wheel": an infographic of a multi-day ride with each ride's elevation profile around the rim and the routes on an OpenStreetMap in the centre.
 
 - `src/generate-wheel.py` is the generator and command-line tool. It reads a folder of `.gpx` files and writes a PNG, or two linked interactive HTML pages built from `src/templates/`.
-- `src/web/` is a single-user web app (FastAPI, Jinja2, htmx) that wraps the generator. It takes GPX uploads or fetches rides from Strava, and runs in one Docker container.
+- `src/web/` is a single-user web app (FastAPI, Jinja2, htmx) that wraps the generator. It takes GPX uploads or fetches rides from Strava, and runs in one Docker container. It is built by the plan under "Read first"; until that is done, parts of it do not exist yet.
 - `docs/` is published with GitHub Pages and holds example output.
 - `design/route-tools/` is the design profile (`README.md`, `tokens.json`, `tokens.css`) and the approved sketches (`sketches/*.html`).
 
@@ -15,7 +15,7 @@ Route Tools makes an "activity wheel": an infographic of a multi-day ride with e
 
 1. This file.
 2. `docs/superpowers/specs/2026-11-28-web-container-design.md`, the approved design.
-3. `docs/superpowers/plans/2026-11-28-web-container.md`, the implementation plan, and its progress log `docs/superpowers/plans/2026-11-28-web-container-progress.md`.
+3. `docs/superpowers/plans/2026-11-28-web-container.md`, the implementation plan, and its progress log `docs/superpowers/plans/2026-11-28-web-container-progress.md` (created in the plan's Task 1).
 4. `design/route-tools/README.md` and the sketches, before any UI work.
 
 ## Commands
@@ -23,7 +23,7 @@ Route Tools makes an "activity wheel": an infographic of a multi-day ride with e
 - Install: `uv sync` (creates `.venv` from `uv.lock`). Add packages with `uv add`; never edit `uv.lock` by hand.
 - Tests: `uv run python -m unittest discover -s tests -v`
 - CLI: `uv run python src/generate-wheel.py path/to/gpx_folder [--interactive] [options]`
-- Web app, locally: `cd src && uv run uvicorn web.main:app --reload --log-config web/uvicorn_log_config.ini`, then open http://localhost:8000
+- Web app, locally: `cp .env.example .env` once (empty values are fine without Strava), then `cd src && uv run --env-file ../.env uvicorn web.main:app --reload --log-config web/uvicorn_log_config.ini` and open http://localhost:8000. `uv run --env-file` stops with an error if `.env` is missing.
 - Container: `./create-container-route-tools.sh` (needs Docker and a `.env` file; see README).
 
 ## Rules for this repository
