@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity wheel, GPX files</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d4ed8}a:hover{color:#16191d}
+</style>
+</helmet>
+<div>
+<header class="top"><div class="top-in">
+<h1 class="brand"><svg class="ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Activity wheel</h1>
+<div class="conn">
+<span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/></svg>Strava not connected</span>
+<a class="strava-btn" href="#">Official "Connect with Strava" button</a>
+</div>
+</div></header>
+
+<main class="wrap">
+<div class="side">
+<section class="card" aria-labelledby="rides-h">
+<h2 id="rides-h">Rides</h2>
+<div class="tabs" role="tablist">
+<button class="tab on" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>GPX files</button>
+<button class="tab" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>Strava</button>
+</div>
+<div class="drop">
+<svg class="ico muted" style="width:28px;height:28px" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+<p style="margin:0;font-weight:600">Drop GPX files here</p>
+<label class="btn" for="gpx">Choose files</label>
+<input id="gpx" type="file" accept=".gpx" multiple style="position:absolute;opacity:0;width:1px;height:1px">
+</div>
+<div>
+<p class="label" style="margin-bottom:4px">7 files</p>
+<div class="list">
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Edinburgh-_Braemar.gpx</span></div><span class="small num">1.9 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Braemar_-_Whitebridge.gpx</span></div><span class="small num">2.0 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Whitebridge_-_Camusdarach.gpx</span></div><span class="small num">1.7 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Camusdarach_-_Tobermory.gpx</span></div><span class="small num">1.4 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Tobermory_-_Kilchrenan.gpx</span></div><span class="small num">1.5 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Rolig_retning_Edinburgh.gpx</span></div><span class="small num">0.8 MB</span></div>
+<div class="li"><svg class="ico muted" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg><div class="grow"><span class="name">Sightseeing_rundt_EDI.gpx</span></div><span class="small num">1.3 MB</span></div>
+</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="wheel-h">
+<h2 id="wheel-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Wheel options</h2>
+<div class="field"><p class="label">Output</p>
+<div class="seg" role="radiogroup" aria-label="Output"><label class="on"><input type="radio" name="out" checked>PNG image</label><label><input type="radio" name="out">Interactive pages</label></div>
+</div>
+<div class="field"><p class="label">Background</p>
+<div class="seg" role="radiogroup" aria-label="Background"><label class="on"><input type="radio" name="bg" checked>Dark</label><label><input type="radio" name="bg">White</label><label><input type="radio" name="bg">Transparent</label></div>
+</div>
+<div class="field">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><label class="label" for="scale">Map scale</label><span style="font-weight:600">100 %</span></div>
+<input id="scale" type="range" min="100" max="400" value="100" style="width:100%;accent-color:var(--accent);height:44px;margin:0">
+<p class="small">Larger means bigger place names and less map detail. PNG only.</p>
+</div>
+<details>
+<summary><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></svg>Train or ferry<span class="small" style="margin-left:auto">10 min, 1 km</span></summary>
+</details>
+<button class="btn primary wide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Make wheel</button>
+</section>
+</div>
+
+<div class="main">
+<div class="empty">
+<svg class="ico muted" style="width:40px;height:40px;stroke-width:1.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
+<p style="margin:0;font-weight:600;font-size:16px">Your wheel appears here</p>
+<p class="small" style="max-width:360px">Add GPX files or fetch rides from Strava, choose the options, then make the wheel.</p>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+</body>
+</html>

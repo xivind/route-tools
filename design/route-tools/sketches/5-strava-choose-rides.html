@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity wheel, choose rides</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d4ed8}a:hover{color:#16191d}
+</style>
+</helmet>
+<div>
+<header class="top"><div class="top-in">
+<h1 class="brand"><svg class="ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Activity wheel</h1>
+<div class="conn">
+<span class="badge ok"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Connected to Strava</span>
+</div>
+</div></header>
+
+<main class="wrap">
+<div class="side">
+<section class="card" aria-labelledby="rides-h">
+<h2 id="rides-h">Rides</h2>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>GPX files</button>
+<button class="tab on" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>Strava</button>
+</div>
+<div class="row">
+<div class="field"><label class="label" for="from">From</label><input class="input" id="from" type="date" value="2026-06-28"></div>
+<div class="field"><label class="label" for="to">To</label><input class="input" id="to" type="date" value="2026-07-06"></div>
+</div>
+<label class="check" for="commute"><input id="commute" type="checkbox" checked>Include commutes</label>
+<button class="btn wide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Fetch again</button>
+<span class="powered">Official "Powered by Strava" logo</span>
+</section>
+
+<section class="card" aria-labelledby="wheel-h">
+<h2 id="wheel-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Wheel options</h2>
+<div class="field"><p class="label">Output</p>
+<div class="seg" role="radiogroup" aria-label="Output"><label><input type="radio" name="out">PNG image</label><label class="on"><input type="radio" name="out" checked>Interactive pages</label></div>
+</div>
+<div class="field"><p class="label">Background</p>
+<div class="seg" role="radiogroup" aria-label="Background"><label class="on"><input type="radio" name="bg" checked>Dark</label><label><input type="radio" name="bg">White</label><label><input type="radio" name="bg">Transparent</label></div>
+</div>
+<details open>
+<summary><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/></svg>Train or ferry</summary>
+<div style="display:flex;flex-direction:column;gap:12px;padding-top:4px">
+<div class="row">
+<div class="field"><label class="label" for="gap">Pause (min)</label><input class="input" id="gap" type="number" value="10" min="1"></div>
+<div class="field"><label class="label" for="km">Distance (km)</label><input class="input" id="km" type="number" value="1" min="0"></div>
+</div>
+<p class="small">A pause at least this long, across at least this distance, counts as a train or ferry ride.</p>
+<label class="check" for="between"><input id="between" type="checkbox">Also between rides on the same day</label>
+</div>
+</details>
+<button class="btn primary wide" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Make wheel from 7 rides</button>
+</section>
+</div>
+
+<div class="main">
+<section class="card" aria-labelledby="list-h">
+<h2 id="list-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>Rides from Strava<span class="count">7 of 9 chosen · 768.5 km</span></h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap;background:var(--surface-raised);border-radius:8px;padding:4px 8px;justify-content:flex-end">
+<button class="btn" type="button" style="min-height:36px;border:0;background:transparent;color:var(--accent)">Choose all</button>
+<button class="btn" type="button" style="min-height:36px;border:0;background:transparent;color:var(--accent)">Choose none</button>
+</div>
+<div class="list">
+<label class="li off" for="r1"><input id="r1" type="checkbox" disabled style="width:20px;height:20px;margin:0"><span class="sw" style="box-shadow:none;background:transparent"></span><div class="grow"><span class="name">Zwift: Tempus Fugit</span><span class="small">Sun 28 Jun 2026</span></div><span class="badge">Virtual</span><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.75 7.09a3 3 0 0 1 2.16 2.16"/><path d="M17.072 17.072c-1.634 2.17-3.527 3.912-4.471 4.727a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 1.432-4.568"/><path d="m2 2 20 20"/><path d="M8.475 2.818A8 8 0 0 1 20 10c0 1.183-.31 2.377-.81 3.533"/><path d="M9.13 9.13a3 3 0 0 0 3.74 3.74"/></svg>No GPS track</span><span class="small num" style="width:150px">32.4 km · 120 m</span></label>
+<label class="li" for="r2"><input id="r2" type="checkbox" style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="box-shadow:none;background:transparent"></span><div class="grow"><span class="name">To work</span><span class="small">Mon 29 Jun 2026</span></div><span class="badge"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg>Commute</span><span class="small num" style="width:150px">11.2 km · 84 m</span></label>
+<label class="li" for="r3"><input id="r3" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-1)"></span><div class="grow"><span class="name">Edinburgh- Braemar</span><span class="small">Tue 30 Jun 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">144.8 km · 1,866 m</span></label>
+<label class="li" for="r4"><input id="r4" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-2)"></span><div class="grow"><span class="name">Braemar - Whitebridge</span><span class="small">Wed 1 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">147.2 km · 2,002 m</span></label>
+<label class="li" for="r5"><input id="r5" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-3)"></span><div class="grow"><span class="name">Whitebridge - Camusdarach</span><span class="small">Thu 2 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">128.5 km · 1,648 m</span></label>
+<label class="li" for="r6"><input id="r6" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-4)"></span><div class="grow"><span class="name">Camusdarach - Tobermory</span><span class="small">Fri 3 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">97.7 km · 1,605 m</span></label>
+<label class="li" for="r7"><input id="r7" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-5)"></span><div class="grow"><span class="name">Tobermory - Kilchrenan</span><span class="small">Sat 4 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">100.8 km · 1,637 m</span></label>
+<label class="li" for="r8"><input id="r8" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-6)"></span><div class="grow"><span class="name">Rolig retning Edinburgh</span><span class="small">Sun 5 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">56.1 km · 489 m</span></label>
+<label class="li" for="r9"><input id="r9" type="checkbox" checked style="width:20px;height:20px;margin:0;accent-color:var(--accent)"><span class="sw" style="background:var(--wheel-day-7)"></span><div class="grow"><span class="name">Sightseeing rundt EDI</span><span class="small">Mon 6 Jul 2026</span></div><span class="small num" style="width:150px;color:var(--ink)">93.3 km · 775 m</span></label>
+</div>
+<p class="small">The coloured dot is the ride's colour in the wheel. Rides without a GPS track cannot be drawn.</p>
+</section>
+</div>
+</main>
+
+<div class="toast" role="status"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Fetched 9 rides</span><button class="x" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button><span class="cd"></span></div>
+</div>
+</x-dc>
+</body>
+</html>

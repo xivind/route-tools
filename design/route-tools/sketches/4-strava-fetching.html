@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity wheel, fetching from Strava</title>
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1d4ed8}a:hover{color:#16191d}
+</style>
+</helmet>
+<div>
+<header class="top"><div class="top-in">
+<h1 class="brand"><svg class="ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Activity wheel</h1>
+<div class="conn">
+<span class="badge ok"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Connected to Strava</span>
+</div>
+</div></header>
+
+<main class="wrap">
+<div class="side">
+<section class="card" aria-labelledby="rides-h">
+<h2 id="rides-h">Rides</h2>
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" aria-selected="false" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>GPX files</button>
+<button class="tab on" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>Strava</button>
+</div>
+<div class="row">
+<div class="field"><label class="label" for="from">From</label><input class="input" id="from" type="date" value="2026-06-28"></div>
+<div class="field"><label class="label" for="to">To</label><input class="input" id="to" type="date" value="2026-07-06"></div>
+</div>
+<label class="check" for="commute"><input id="commute" type="checkbox">Include commutes</label>
+<p class="small" style="margin-top:-12px">Only rides are fetched, of every type. At most 90 at a time.</p>
+<button class="btn primary wide" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Fetch rides</button>
+<span class="powered">Official "Powered by Strava" logo</span>
+</section>
+
+<section class="card" aria-labelledby="wheel-h">
+<h2 id="wheel-h"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>Wheel options</h2>
+<p class="small">PNG image · Dark · Map scale 100 % · Train or ferry 10 min, 1 km</p>
+<button class="btn primary wide" type="button" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>Make wheel</button>
+</section>
+</div>
+
+<div class="main">
+<section class="card" aria-labelledby="job-h" aria-live="polite" style="min-height:420px;justify-content:center;padding:48px 40px">
+<p class="label" id="job-h">Fetching from Strava</p>
+<div class="bar" role="progressbar" aria-label="Fetching rides" aria-valuemin="0" aria-valuemax="8" aria-valuenow="5"><span style="width:62%"></span></div>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><p class="small" style="color:var(--ink)">Fetching ride 5 of 8</p><p class="small">Camusdarach - Tobermory</p></div>
+<p class="small">1 ride has no GPS track and is skipped. Strava requests left this quarter hour: 81 of 100.</p>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+</body>
+</html>
