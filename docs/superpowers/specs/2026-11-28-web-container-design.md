@@ -103,7 +103,7 @@ The repository is public, so it must stay generic: nothing specific to the owner
   and are refreshed when expired.
 - Strava in two steps (fetch, then choose rides); rides of every cycling type
   only; "Include commutes" checkbox, off by default.
-- At most 90 rides per Strava fetch (tours can have up to 80 stages).
+- At most 85 rides per Strava fetch (tours can have up to 80 stages; 90 would not fit in the free quarter-hour quota once the ride list has used a request).
 - Progress bars or equivalent for long steps, and clear feedback throughout.
 - GitHub Pages publishing must keep working; README gets a Docker section and is
   adjusted where our changes affect it. The demo link to thomiz.github.io stays.
@@ -221,7 +221,7 @@ tests/test_web_*.py            unittest
      `commute: true`.
   3. Rides with no GPS track (empty `map.summary_polyline`, typical for virtual
      rides) are listed as unusable and cost no further request.
-  4. More than 90 usable rides: stop and ask the user to narrow the dates.
+  4. More than 85 usable rides: stop and ask the user to narrow the dates.
   5. Read `X-ReadRateLimit-Usage` and `X-ReadRateLimit-Limit` from the last list
      response. If the 15-minute or daily window lacks room for all streams plus a
      reserve of 10 requests for the other apps, stop with a banner naming when to
@@ -246,7 +246,7 @@ tests/test_web_*.py            unittest
 - Success toast: "Fetched 87 rides", "Wheel ready".
 - Error banner, saying what went wrong, what it means and how to try again:
   Strava not connected, authorization refused, token refresh failed, rate limit,
-  more than 90 rides, no valid GPX tracks (the generator writes no file), a GPX
+  more than 85 rides, no valid GPX tracks (the generator writes no file), a GPX
   file that cannot be read, map tiles unavailable, any other generator error.
   Unexpected errors are logged with traceback.
 
@@ -292,7 +292,7 @@ README's pip line for the CLI stays valid.
 
 - `git diff` shows no change to `src/generate-wheel.py` or `src/templates/`.
 - `python -m unittest` passes: all existing tests, plus new tests (Strava mocked)
-  for validation, upload file naming, totals, the Strava filters, the 90-ride cap, the
+  for validation, upload file naming, totals, the Strava filters, the 85-ride cap, the
   rate-limit decision, token refresh, and streams → GPX (including local date).
 - The CLI command from the README still produces the PNG and the HTML pages.
 - On the owner's host: the container builds and starts, `/health` answers and

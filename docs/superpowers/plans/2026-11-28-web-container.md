@@ -64,7 +64,7 @@ When Task 14 is done, stop. Claude reviews the whole branch against the spec, th
 - Nothing persisted to disk except the temporary folder of one generation (`tempfile.TemporaryDirectory`), deleted when the generation ends.
 - Secrets only from environment variables `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`. `.env` is git-ignored.
 - Strava scope `activity:read_all`. Cycling `sport_type`s: `Ride`, `GravelRide`, `MountainBikeRide`, `EBikeRide`, `EMountainBikeRide`, `VirtualRide`, `Velomobile`, `Handcycle`.
-- At most 90 usable rides per Strava fetch. Keep 10 Strava read requests free for other apps that share the Strava API application.
+- At most 85 usable rides per Strava fetch (the ride list itself uses at least one request, so 90 would never fit in the 90 free requests of a quarter hour). Keep 10 Strava read requests free for other apps that share the Strava API application.
 - One background job (fetch or generation) at a time.
 - Container listens on port 8000; the create script maps host port 8001 by default.
 - UI copy in English, sentence case, as in the sketches and `design/route-tools/README.md`. Dates: `Sun 15 Jun 2026`. Distances `52.3 km`, elevation `1,140 m`.
@@ -523,7 +523,7 @@ git commit -m "Add Strava sign-in with tokens kept in memory"
 **Interfaces:**
 - Consumes: `StravaAuth`, `StravaError`, `NotConnectedError` (Task 5).
 - Produces:
-  - `CYCLING_TYPES = frozenset({"Ride", "GravelRide", "MountainBikeRide", "EBikeRide", "EMountainBikeRide", "VirtualRide", "Velomobile", "Handcycle"})`, `MAX_RIDES = 90`, `QUOTA_RESERVE = 10`, `PAGE_SIZE = 200`
+  - `CYCLING_TYPES = frozenset({"Ride", "GravelRide", "MountainBikeRide", "EBikeRide", "EMountainBikeRide", "VirtualRide", "Velomobile", "Handcycle"})`, `MAX_RIDES = 85`, `QUOTA_RESERVE = 10`, `PAGE_SIZE = 200`
   - `class RateLimitError(StravaError)`: `__init__(self, message: str, retry_at: datetime, needed: int | None = None)`; attributes `retry_at` (aware, local time zone) and `needed`
   - `class TooManyRidesError(StravaError)`: `__init__(self, message: str, count: int)`; attribute `count`
   - `@dataclass(frozen=True) class Ride`: `id: int`, `name: str`, `sport_type: str`, `commute: bool`, `start: datetime` (aware, UTC), `utc_offset: timedelta`, `distance_m: float`, `elevation_m: float`, `has_gps: bool`; property `local_date -> date` = `(start + utc_offset).date()`
@@ -582,13 +582,13 @@ class QuotaTests(unittest.TestCase):
         self.assertIsNone(strava.parse_quota({}))
 
     def test_enough_quota_passes(self):
-        strava.check_quota(strava.Quota(0, 100, 0, 1000), 90, self.NOW)
+        strava.check_quota(strava.Quota(0, 100, 0, 1000), 85, self.NOW)
 
     def test_reserve_is_kept_for_other_apps(self):
         with self.assertRaises(strava.RateLimitError) as caught:
-            strava.check_quota(strava.Quota(1, 100, 0, 1000), 90, self.NOW)
+            strava.check_quota(strava.Quota(6, 100, 0, 1000), 85, self.NOW)
         self.assertEqual(caught.exception.retry_at, self.NOW.replace(minute=15))
-        self.assertEqual(caught.exception.needed, 90)
+        self.assertEqual(caught.exception.needed, 85)
 
     def test_daily_limit_waits_for_utc_midnight(self):
         with self.assertRaises(strava.RateLimitError) as caught:
@@ -638,7 +638,7 @@ git commit -m "Add Strava ride list, filters and request quota check"
 
 Behaviour of `fetch_rides`:
 1. `progress(0, None, "Finding rides")`, then `client.list_rides(...)`.
-2. `usable = [r for r in rides if r.has_gps]`. If `len(usable) > MAX_RIDES`, raise `TooManyRidesError(f"{len(usable)} rides found. At most 90 can be fetched at a time. Choose a shorter period.")` with `count=len(usable)`.
+2. `usable = [r for r in rides if r.has_gps]`. If `len(usable) > MAX_RIDES`, raise `TooManyRidesError(f"{len(usable)} rides found. At most 85 can be fetched at a time. Choose a shorter period.")` with `count=len(usable)`.
 3. `check_quota(quota, len(usable), now())`.
 4. For each usable ride, numbered from 1: `progress(i, len(usable), ride.name)`, then `client.fetch_streams(ride.id)`.
 
@@ -683,12 +683,12 @@ class FetchRidesTests(unittest.TestCase):
         self.assertEqual(list(result.streams), [1])
         self.assertEqual(len(result.rides), 2)
 
-    def test_more_than_90_usable_rides_is_refused_before_streams(self):
+    def test_more_than_85_usable_rides_is_refused_before_streams(self):
         client = Mock()
-        client.list_rides.return_value = ([strava.ride_from_summary(summary(i)) for i in range(91)], None)
+        client.list_rides.return_value = ([strava.ride_from_summary(summary(i)) for i in range(86)], None)
         with self.assertRaises(strava.TooManyRidesError) as caught:
             strava.fetch_rides(client, date(2026, 1, 1), date(2026, 12, 31), False, lambda *a: None)
-        self.assertEqual(caught.exception.count, 91)
+        self.assertEqual(caught.exception.count, 86)
         client.fetch_streams.assert_not_called()
 ```
 
@@ -812,7 +812,7 @@ Layout and look come from the sketches (`1-gpx-ready.html` is the reference for 
 - `_options.html`: one `<form id="wheel-form">` (Task 10 adds its `hx-post`) with: "Output" segmented radios (`PNG image` / `Interactive pages`), "Background" (`Dark` / `White` / `Transparent`), "Labels" shown only for a transparent background (`For light backgrounds` / `For dark backgrounds`, field `transparent_theme`), "Map scale" range 100-400 step 25 with its value shown as `100 %` and the help text `Larger means bigger place names and less map detail. PNG only.`, and a `<details>` "Train or ferry" with `Pause (min)` (`transit_gap_min`), `Distance (km)` (`transit_min_km`), help text `A pause at least this long, across at least this distance, counts as a train or ferry ride.`, checkbox `Also between rides on the same day` (`transit_between_files`); the summary line shows the current values (`10 min, 1 km`). Then the primary button `Make wheel`. Field values come from `state.options`; each field shows its inline error from an `errors` dict when given (message in `.err` with the `octagon-alert` icon, input gets `aria-invalid="true"`).
 - Show/hide without JavaScript, using `:has()` in `app.css`: map scale only when `output=png` is checked; "Labels" only when `background=transparent` is checked.
 - `_source_gpx.html`: the drop zone (the file input covers the whole zone so files can be dropped on it; label `Drop GPX files here`, button-styled label `Choose files`, `accept=".gpx"`, `multiple`) and the file list (`N files`, each with `file` icon, name and `file_size`). Task 10 wires the upload.
-- `_source_strava.html`: if Strava is not set up: the text `Strava is not set up. Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env and restart.`; otherwise the fetch form (Task 11 fills it in; for now the From/To date fields, the `Include commutes` checkbox, the help text `Only rides are fetched, of every type. At most 90 at a time.` and the `Fetch rides` button).
+- `_source_strava.html`: if Strava is not set up: the text `Strava is not set up. Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env and restart.`; otherwise the fetch form (Task 11 fills it in; for now the From/To date fields, the `Include commutes` checkbox, the help text `Only rides are fetched, of every type. At most 85 at a time.` and the `Fetch rides` button).
 - `_empty.html`: the empty state from the sketch (`Your wheel appears here` / `Add GPX files or fetch rides from Strava, choose the options, then make the wheel.`).
 - `static/tokens.css`: a byte-for-byte copy of `design/route-tools/tokens.css` (add nothing; when the profile changes, copy it again).
 - `static/app.css`: start from `design/route-tools/sketches/app.css` and add: the `:has()` show/hide rules; a visible focus ring (`outline: 2px solid var(--accent); outline-offset: 2px` on `:focus-visible`); the sliding progress segment as a CSS animation, still under `@media (prefers-reduced-motion: reduce)`; the toast countdown bar as a 6 s CSS animation; the checkerboard frame for transparent PNGs (`surface` and `surface-raised` squares of 16 px).
@@ -1286,7 +1286,7 @@ Keep every existing section and its text. Add and adjust only this:
 1. Under the title, one sentence that the wheel can be made from the command line or from a small web app that runs in Docker and can fetch rides from Strava.
 2. **Prerequisites:** keep the pip line for the CLI; add that with uv, `uv sync` installs everything, including the web app.
 3. New section **Web app** (after "Run script" and its subsections): what it does (GPX upload or Strava, every CLI option, PNG or interactive pages, totals, downloads; nothing is stored, everything is gone after a restart); running it locally (`uv sync`; `cp .env.example .env` once, empty values are fine without Strava; then `cd src && uv run --env-file ../.env uvicorn web.main:app --log-config web/uvicorn_log_config.ini`, open http://localhost:8000).
-4. New section **Strava API app**: create or reuse an API application at https://www.strava.com/settings/api; set "Authorization Callback Domain" to the host name you open the app on (for example `localhost`, or your server's name if you open `http://myserver:8001`); `localhost` always works; put Client ID and Client Secret in `.env` (copy `.env.example`); after each restart press "Connect with Strava" once; tokens stay in memory only. Several apps can share one Strava API application, and then they share its request limit (by default 100 read requests per 15 minutes and 1,000 per day); the web app keeps 10 requests free and fetches at most 90 rides at a time. Only rides are fetched, of every cycling type; commutes only when "Include commutes" is ticked.
+4. New section **Strava API app**: create or reuse an API application at https://www.strava.com/settings/api; set "Authorization Callback Domain" to the host name you open the app on (for example `localhost`, or your server's name if you open `http://myserver:8001`); `localhost` always works; put Client ID and Client Secret in `.env` (copy `.env.example`); after each restart press "Connect with Strava" once; tokens stay in memory only. Several apps can share one Strava API application, and then they share its request limit (by default 100 read requests per 15 minutes and 1,000 per day); the web app keeps 10 requests free and fetches at most 85 rides at a time. Only rides are fetched, of every cycling type; commutes only when "Include commutes" is ticked.
 5. New section **Docker**: copy `.env.example` to `.env` and fill it in; adjust `HOST_PORT` and `TIMEZONE` at the top of `create-container-route-tools.sh` (set `TIMEZONE` to your own, for example `Europe/Oslo`, so the from and to dates match your local days); run it; open `http://<host>:8001`; logs with `docker logs route-tools`; the CLI inside the container with `docker exec route-tools python generate-wheel.py ...` (GPX files must be inside the container, for example with `docker cp`).
 6. **Publish on GitHub Pages:** add that interactive pages downloaded from the web app keep their names (`activity_wheel.html`, `activity_wheel_day.html`) and go into `docs/` the same way.
 7. **How to use with Strava Data:** add a first line that the web app can fetch rides directly (see "Strava API app"); the export steps stay as the alternative.
