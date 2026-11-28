@@ -184,6 +184,11 @@ tests/test_web_*.py            unittest
   `Content-Disposition: attachment` with the same file name.
 - The result shows the PNG as an image, or the interactive wheel in an iframe,
   with download buttons (one for PNG; two for the interactive pages).
+- Totals above the result: distance, elevation gain, number of rides, elapsed
+  time, and train or ferry distance when there is any. The generation job gets
+  them from the generator's own `parse_gpx_folder` and `summarize` on the same
+  temporary folder (read-only use; the generator is not changed), so they match
+  the wheel's summary sector.
 
 ### GPX upload
 
@@ -287,7 +292,7 @@ README's pip line for the CLI stays valid.
 
 - `git diff` shows no change to `src/generate-wheel.py` or `src/templates/`.
 - `python -m unittest` passes: all existing tests, plus new tests (Strava mocked)
-  for validation, upload file naming, the Strava filters, the 90-ride cap, the
+  for validation, upload file naming, totals, the Strava filters, the 90-ride cap, the
   rate-limit decision, token refresh, and streams → GPX (including local date).
 - The CLI command from the README still produces the PNG and the HTML pages.
 - On the owner's host: the container builds and starts, `/health` answers and
