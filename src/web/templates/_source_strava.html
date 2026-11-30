@@ -1,0 +1,14 @@
+{% from "_icons.html" import icon %}
+{% if state.auth is none %}
+<p class="small">Strava is not set up. Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env and restart.</p>
+{% else %}
+<form id="fetch-form">
+<div class="row">
+<div class="field"><label class="label" for="from">From</label><input class="input" id="from" name="from" type="date"></div>
+<div class="field"><label class="label" for="to">To</label><input class="input" id="to" name="to" type="date"></div>
+</div>
+<label class="check"><input type="checkbox" name="include_commutes">Include commutes</label>
+<p class="small">Only rides are fetched, of every type. At most 85 at a time.</p>
+<button class="btn primary wide" type="submit">{{ icon("refresh-cw") }}Fetch rides</button>
+</form>
+{% endif %}

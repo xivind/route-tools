@@ -1,0 +1,14 @@
+{% from "_icons.html" import icon %}
+<div class="side" id="side">
+<section class="card" aria-labelledby="rides-h">
+<h2 id="rides-h">Rides</h2>
+<div class="tabs" role="tablist">
+<button class="tab{% if state.source == "gpx" %} on{% endif %}" role="tab" aria-selected="{{ "true" if state.source == "gpx" else "false" }}" hx-get="/source/gpx" hx-target="#side" hx-swap="outerHTML"{% if busy %} disabled{% endif %}>{{ icon("upload") }}GPX files</button>
+<button class="tab{% if state.source == "strava" %} on{% endif %}" role="tab" aria-selected="{{ "true" if state.source == "strava" else "false" }}" hx-get="/source/strava" hx-target="#side" hx-swap="outerHTML"{% if busy %} disabled{% endif %}>{{ icon("route") }}Strava</button>
+</div>
+<div id="source-panel">
+{% if state.source == "gpx" %}{% include "_source_gpx.html" %}{% else %}{% include "_source_strava.html" %}{% endif %}
+</div>
+</section>
+{% include "_options.html" %}
+</div>

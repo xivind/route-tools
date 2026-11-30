@@ -1,0 +1,20 @@
+{% from "_icons.html" import icon %}
+<form hx-post="/gpx" hx-encoding="multipart/form-data" hx-trigger="change" hx-target="#source-panel" hx-swap="outerHTML">
+<div class="drop">
+{{ icon("upload", 28) }}
+<p style="margin:0;font-weight:600">Drop GPX files here</p>
+<label class="btn" for="gpx">Choose files</label>
+<input id="gpx" name="files" type="file" accept=".gpx" multiple>
+</div>
+{% if state.upload_errors.get("files") %}<p class="err">{{ icon("octagon-alert", 16) }}{{ state.upload_errors["files"] }}</p>{% endif %}
+</form>
+{% if state.uploads %}
+<div>
+<p class="label" style="margin-bottom:4px">{{ state.uploads|length }} file{{ "" if state.uploads|length == 1 else "s" }}</p>
+<div class="list">
+{% for name, data in state.uploads.items() %}
+<div class="li">{{ icon("file") }}<div class="grow"><span class="name">{{ name }}</span></div><span class="small num">{{ data|file_size }}</span></div>
+{% endfor %}
+</div>
+</div>
+{% endif %}

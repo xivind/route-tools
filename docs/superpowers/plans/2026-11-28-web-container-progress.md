@@ -83,3 +83,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `finished` is set last inside a `finally`, so a reader never sees a finished job without its result or error; `take_finished` clears the runner and the thread reference under the same lock, which is what frees it for the next job.
 - Deviations: none.
 - Open: none.
+
+## Task 9: App shell, page layout and static files
+- Status: done
+- Commit: `Add web app shell, layout and static files`.
+- Files: created `src/web/main.py`, `src/web/templates/` (base, index, `_icons`, `_header`, `_side`, `_source_gpx`, `_source_strava`, `_options`, `_empty`), `src/web/static/` (tokens.css, app.css, main.js, htmx.min.js), `tests/test_web_app.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 68 tests OK.
+- Decisions: `tokens.css` is a byte-for-byte copy of the design profile, and the test compares the bytes; `describe_options` is registered as a Jinja global so the options card can show it while busy; the show/hide of "Labels" and "Map scale" is pure CSS `:has()`; the Strava connect button is a placeholder anchor to `/strava/connect` (the route arrives in Task 11).
+- Deviations: Jinja has no `%g` filter, so the options card uses `"%g"|format(...)` where the plan's wording implied `:g` formatting.
+- Open: the page has not been compared by eye with `design/route-tools/sketches/1-gpx-ready.html` (no browser binary on this machine); see Not verified.
