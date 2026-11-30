@@ -2,6 +2,12 @@
 
 Handover log for the plan `2026-11-28-web-container.md`. Updated after every task. Sections at the top are running: **Blocked** (open questions) and **Not verified** (checks that could not be run here).
 
+## Current status (2026-12-01)
+
+- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. 118 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
+- Next: the owner tests the container and a real Strava login on their own host (see **Not verified**). Then fix what that test finds, and merge `web-container` into `main` when the owner says so.
+- When testing the CLI, pass an explicit `--output`: `--interactive` writes into the repo's `docs/` by default and overwrites the published example pages.
+
 ## Blocked
 
 - None.
