@@ -119,3 +119,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: the log config has one `consoleHandler` on `root` at `INFO` and no file handler, so container logs go to `docker logs`; `healthcheck.py` uses only `urllib.request` from the standard library, so the `HEALTHCHECK` runs even if the virtual environment is broken; the health check's 4 s timeout is under the `HEALTHCHECK --timeout=5s`; `DOCKERFILE` installs `tzdata` because the slim image leaves it out and `TZ` would otherwise be ignored.
 - Deviations: none from the plan's file contents. Docker is not installed here, so the plan's Step 4 checks that need a container were run without Docker where possible: `uv run uvicorn web.main:app --log-config web/uvicorn_log_config.ini` started with the log config and logged to the console in the configured format, `HEALTH_URL=http://127.0.0.1:8123/health python web/healthcheck.py` printed `{"status": "ok"}` and exited 0, `curl /health` returned `{"status":"ok"}` and `/` served `<title>Activity wheel</title>`, and `uv run python generate-wheel.py --help` still prints its usage. The image build, the container run, `docker exec route-tools date` and the CLI inside the container remain unchecked (see Not verified); no `.env` was created or left behind.
 - Open: the image build and container run still need a machine with Docker.
+
+## Task 13: README
+- Status: done
+- Commit: `Document the web app, Strava setup and Docker in the README`.
+- Files: changed `README.md`, `tests/test_web_container.py` (one test added).
+- Tests: `uv run python -m unittest tests.test_web_container -v` → 5 tests OK; `uv run python -m unittest discover -s tests -v` → 93 tests OK.
+- Decisions: the three new sections (`## Web app`, `## Strava API app`, `## Docker`) sit after `### Publish on GitHub Pages` and before `## How to use with Strava Data`, so the command-line instructions stay together and the web app follows them; the local run command is written without `--reload` (that flag is only for development); the README keeps its existing `~~~` fences and `powershell` examples, and the new examples use `~~~bash` like the existing pip block.
+- Deviations: none.
+- Open: none.

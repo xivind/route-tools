@@ -34,6 +34,14 @@ class ContainerFilesTests(unittest.TestCase):
                                 env={**os.environ, "HEALTH_URL": "http://127.0.0.1:9/health"})
         self.assertEqual(result.returncode, 1)
 
+    def test_readme_documents_web_app_strava_and_docker(self):
+        text = (REPO / "README.md").read_text()
+        for heading in ["## Web app", "## Strava API app", "## Docker"]:
+            self.assertIn(heading, text)
+        self.assertIn("create-container-route-tools.sh", text)
+        self.assertIn("Authorization Callback Domain", text)
+        self.assertIn("python src\\generate-wheel.py", text)
+
 
 if __name__ == "__main__":
     unittest.main()
