@@ -1,9 +1,14 @@
 import sys
+import tempfile
+from datetime import date
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from test_transit import point, write_gpx, white_tiles
 from web import wheel
 
 
@@ -69,6 +74,42 @@ class GpxNameTests(unittest.TestCase):
         names = [wheel.safe_gpx_name("day.gpx", taken) for _ in range(3)]
         self.assertEqual(names, ["day.gpx", "day-2.gpx", "day-3.gpx"])
         self.assertEqual(wheel.safe_gpx_name(".gpx", taken), "ride.gpx")
+
+class MakeWheelTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.folder = Path(self.tmp.name)
+        write_gpx(self.folder / "a.gpx",
+                  [[point(60 + i * 0.001, i * 60, 10 + i) for i in range(11)]])
+        write_gpx(self.folder / "b.gpx",
+                  [[point(60 + i * 0.001, i * 60, 10 + i, date="2026-05-02") for i in range(11)]])
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @patch.object(wheel.load_generator().requests, "get", return_value=white_tiles())
+    def test_png_result_has_file_totals_and_dates(self, _get):
+        result = wheel.make_wheel(self.folder, wheel.DEFAULT_OPTIONS)
+        self.assertEqual(result.kind, "png")
+        self.assertEqual(list(result.files), ["activity_wheel.png"])
+        self.assertTrue(result.files["activity_wheel.png"].startswith(b"\x89PNG"))
+        self.assertEqual(result.totals.rides, 2)
+        self.assertGreater(result.totals.distance_km, 0)
+        self.assertEqual((result.first_date, result.last_date), (date(2026, 5, 1), date(2026, 5, 2)))
+
+    def test_html_result_has_both_pages(self):
+        options, _ = wheel.parse_options({"output": "html"})
+        result = wheel.make_wheel(self.folder, options)
+        self.assertEqual(sorted(result.files), ["activity_wheel.html", "activity_wheel_day.html"])
+        self.assertIn(b"activity_wheel_day.html", result.files["activity_wheel.html"])
+
+    def test_folder_without_tracks_raises(self):
+        with tempfile.TemporaryDirectory() as empty:
+            with self.assertRaises(wheel.NoTracksError):
+                wheel.make_wheel(Path(empty), wheel.DEFAULT_OPTIONS)
+
+    def test_generator_file_is_untouched_by_loading(self):
+        self.assertIs(wheel.load_generator(), wheel.load_generator())
 
 
 if __name__ == "__main__":

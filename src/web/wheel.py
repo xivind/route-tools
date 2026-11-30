@@ -1,6 +1,12 @@
 """Wheel options from the form, their English description, and safe GPX file names."""
+import importlib.util
 import re
+import types
 from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+
+import matplotlib
 
 OUTPUTS = ("png", "html")
 BACKGROUNDS = ("dark", "white", "transparent")
@@ -111,3 +117,90 @@ def safe_gpx_name(filename, taken):
         number += 1
     taken.add(candidate)
     return candidate
+
+
+GENERATOR_PATH = Path(__file__).resolve().parents[1] / "generate-wheel.py"
+PNG_NAME = "activity_wheel.png"
+HTML_NAME = "activity_wheel.html"
+DAY_NAME = "activity_wheel_day.html"
+_generator = None
+
+
+class NoTracksError(Exception):
+    """Raised when the generator found no valid GPX tracks in the folder."""
+
+
+@dataclass(frozen=True)
+class Totals:
+    distance_km: float
+    elev_gain_m: float
+    rides: int
+    elapsed: str
+    transit_km: float
+
+
+@dataclass(frozen=True)
+class WheelResult:
+    kind: str
+    files: dict[str, bytes]
+    totals: Totals
+    first_date: date | None
+    last_date: date | None
+
+
+def load_generator() -> types.ModuleType:
+    global _generator
+    if _generator is None:
+        matplotlib.use("Agg")
+        spec = importlib.util.spec_from_file_location("generate_wheel", GENERATOR_PATH)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _generator = module
+    return _generator
+
+
+def _transit_arguments(options):
+    return {
+        "transit_gap_s": options.transit_gap_min * 60,
+        "transit_min_m": options.transit_min_km * 1000,
+        "transit_between_files": options.transit_between_files,
+    }
+
+
+def _first_last_dates(activities):
+    dates = []
+    for activity in activities:
+        try:
+            dates.append(date.fromisoformat(activity["date"]))
+        except (TypeError, ValueError):
+            continue
+    return (min(dates), max(dates)) if dates else (None, None)
+
+
+def make_wheel(gpx_dir: Path, options: WheelOptions) -> WheelResult:
+    generator = load_generator()
+    transit = _transit_arguments(options)
+    out = gpx_dir / "out"
+    out.mkdir(parents=True, exist_ok=True)
+
+    if options.output == "png":
+        kind, names = "png", [PNG_NAME]
+        generator.create_activity_wheel(
+            str(gpx_dir), str(out / PNG_NAME), options.background, options.transparent_theme,
+            map_scale=options.map_scale, **transit)
+    else:
+        kind, names = "html", [HTML_NAME, DAY_NAME]
+        generator.create_interactive_wheel(
+            str(gpx_dir), str(out / HTML_NAME), options.background, options.transparent_theme,
+            **transit)
+
+    if not all((out / name).exists() for name in names):
+        raise NoTracksError("No valid GPX tracks found.")
+
+    activities, _, _ = generator.parse_gpx_folder(str(gpx_dir), **transit)
+    summary = generator.summarize(activities)
+    totals = Totals(summary["distance_km"], summary["elev_gain_m"], len(activities),
+                    summary["elapsed"], summary["transit_km"])
+    first_date, last_date = _first_last_dates(activities)
+    files = {name: (out / name).read_bytes() for name in names}
+    return WheelResult(kind, files, totals, first_date, last_date)

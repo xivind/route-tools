@@ -38,3 +38,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `transparent_theme` is only read (and validated) when the background is transparent, otherwise ignored; `map_scale` is only validated for PNG output; `parse_options` collects every error instead of stopping at the first.
 - Deviations: none.
 - Open: none.
+
+## Task 4: Running the generator and reading totals
+- Status: done
+- Commit: `Run the generator from the web layer and read totals`.
+- Files: changed `src/web/wheel.py`, `tests/test_web_wheel.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 39 tests, OK.
+- Decisions: `make_wheel` writes into `<gpx_dir>/out` and reads the bytes back, so callers never handle file paths; `load_generator` is cached and calls `matplotlib.use("Agg")` once; totals reuse the generator's own `summarize` so the elapsed string matches the wheel; a missing output file means no tracks and raises `NoTracksError`.
+- Deviations: the test file adds the `tests/` directory to `sys.path` so `from test_transit import point, write_gpx, white_tiles` also works when running `tests.test_web_wheel` alone (the plan only shows the `discover -s tests` command).
+- Open: none.
