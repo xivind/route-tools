@@ -1,4 +1,5 @@
 import sys
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import unittest
 from unittest.mock import Mock
@@ -13,6 +14,21 @@ def token_response(access="a1", refresh="r1", expires_at=2_000_000_000, status=2
     response = Mock(status_code=status)
     response.json.return_value = {"access_token": access, "refresh_token": refresh, "expires_at": expires_at}
     return response
+
+
+def summary(id, sport_type="Ride", commute=False, start="2026-06-30T07:00:00Z",
+            local="2026-06-30T09:00:00Z", polyline="abc"):
+    return {
+        "id": id,
+        "name": f"Ride {id}",
+        "sport_type": sport_type,
+        "commute": commute,
+        "start_date": start,
+        "start_date_local": local,
+        "distance": 52300.0,
+        "total_elevation_gain": 640.0,
+        "map": {"summary_polyline": polyline},
+    }
 
 
 class AuthTests(unittest.TestCase):
@@ -54,6 +70,80 @@ class AuthTests(unittest.TestCase):
         with self.assertRaises(strava.NotConnectedError):
             self.auth.access_token(now=1_000)
         self.assertFalse(self.auth.connected)
+
+class RideTests(unittest.TestCase):
+    def test_ride_from_summary_reads_offset_and_gps(self):
+        ride = strava.ride_from_summary(summary(1, start="2026-06-30T22:30:00Z", local="2026-07-01T00:30:00Z"))
+        self.assertEqual(ride.utc_offset, timedelta(hours=2))
+        self.assertEqual(ride.local_date, date(2026, 7, 1))
+        self.assertTrue(ride.has_gps)
+        self.assertFalse(strava.ride_from_summary(summary(2, polyline="")).has_gps)
+
+
+class ListRidesTests(unittest.TestCase):
+    def setUp(self):
+        self.session = Mock()
+        self.auth = strava.StravaAuth("123", "secret", session=self.session)
+        self.auth.tokens = strava.Tokens("token", "refresh", expires_at=2_000_000_000)
+        self.client = strava.StravaClient(self.auth, session=self.session)
+
+    def client_with_pages(self, pages):
+        responses = []
+        for page in pages:
+            response = Mock(status_code=200, headers={})
+            response.json.return_value = page
+            responses.append(response)
+        self.session.get.side_effect = responses
+        return self.client
+
+    def test_keeps_only_cycling_and_drops_commutes_by_default(self):
+        page = [summary(1), summary(2, sport_type="Run"), summary(3, commute=True), summary(4, sport_type="GravelRide")]
+        rides, _ = self.client_with_pages([page]).list_rides(date(2026, 6, 28), date(2026, 7, 6), False)
+        self.assertEqual([r.id for r in rides], [1, 4])
+
+    def test_includes_commutes_when_asked(self):
+        rides, _ = self.client_with_pages([[summary(1), summary(3, commute=True)]]).list_rides(
+            date(2026, 6, 28), date(2026, 7, 6), True)
+        self.assertEqual([r.id for r in rides], [1, 3])
+
+    def test_list_rides_fetches_next_page_when_page_is_full(self):
+        full = [summary(i) for i in range(200)]
+        client = self.client_with_pages([full, [summary(500)]])
+        rides, _ = client.list_rides(date(2026, 1, 1), date(2026, 12, 31), False)
+        self.assertEqual(len(rides), 201)
+        self.assertEqual(self.session.get.call_count, 2)
+
+    def test_401_disconnects(self):
+        self.session.get.return_value = Mock(status_code=401, headers={})
+        with self.assertRaises(strava.NotConnectedError):
+            self.client.list_rides(date(2026, 6, 28), date(2026, 7, 6), False)
+        self.assertFalse(self.auth.connected)
+
+
+class QuotaTests(unittest.TestCase):
+    NOW = datetime(2026, 7, 6, 14, 7, tzinfo=timezone(timedelta(hours=2)))
+
+    def test_parse_quota(self):
+        self.assertEqual(strava.parse_quota({"X-ReadRateLimit-Usage": "31,450", "X-ReadRateLimit-Limit": "100,1000"}),
+                         strava.Quota(31, 100, 450, 1000))
+        self.assertIsNone(strava.parse_quota({}))
+
+    def test_enough_quota_passes(self):
+        strava.check_quota(strava.Quota(0, 100, 0, 1000), 85, self.NOW)
+
+    def test_reserve_is_kept_for_other_apps(self):
+        with self.assertRaises(strava.RateLimitError) as caught:
+            strava.check_quota(strava.Quota(6, 100, 0, 1000), 85, self.NOW)
+        self.assertEqual(caught.exception.retry_at, self.NOW.replace(minute=15))
+        self.assertEqual(caught.exception.needed, 85)
+
+    def test_daily_limit_waits_for_utc_midnight(self):
+        with self.assertRaises(strava.RateLimitError) as caught:
+            strava.check_quota(strava.Quota(0, 100, 950, 1000), 50, self.NOW)
+        self.assertEqual(caught.exception.retry_at, datetime(2026, 7, 7, 2, 0, tzinfo=self.NOW.tzinfo))
+
+    def test_next_quarter_hour_on_the_mark(self):
+        self.assertEqual(strava.next_quarter_hour(self.NOW.replace(minute=15, second=0)), self.NOW.replace(minute=30))
 
 
 if __name__ == "__main__":

@@ -56,3 +56,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: the `state` is cleared before the token exchange and on a mismatch, so a stale callback cannot be replayed; a failed refresh clears the tokens, forcing a fresh connect; every POST uses `timeout=15`.
 - Deviations: none.
 - Open: a real Strava app and login are still needed to exercise the redirect end to end.
+
+## Task 6: Strava ride list and request quota
+- Status: done
+- Commit: `Add Strava ride list, filters and request quota check`.
+- Files: changed `src/web/strava.py`, `tests/test_web_strava.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 54 tests OK.
+- Decisions: `start_date_local` arrives with a `Z` but is local wall time, so its tzinfo is stripped before the offset is computed; the `time` name from `datetime` was dropped (it clashed with the `time` module) in favour of `datetime.min.time()`; the quota is taken from the last page's headers; a 401 disconnects, a 429 raises `RateLimitError` for the next quarter hour.
+- Deviations: none.
+- Open: none.
