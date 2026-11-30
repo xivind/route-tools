@@ -14,9 +14,18 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 ## Task 1: Project setup
 - Status: done
-- Commit: `Add project dependencies and web package skeleton` — the commit that adds this log, so its own hash is recorded in the next log update (see Decisions).
+- Commit: `ef698e4 Add project dependencies and web package skeleton`.
 - Files: created `pyproject.toml`, `uv.lock`, `.env.example`, `src/web/__init__.py`, this log; changed `.gitignore`.
 - Tests: `uv run python -m unittest discover -s tests -v` → 21 tests, OK.
 - Decisions: the per-task log format asks for the task's own commit hash, which cannot be inside the commit that creates the log without rewriting history; recorded the subject here and the hash is filled in at the next update. Left uv's resolved lower bounds (for example `numpy>=2.4.6`) rather than pinning exact versions; `uv.lock` is the source of truth.
 - Deviations: none from the plan's files or commands.
+- Open: none.
+
+## Task 2: Formatting helpers
+- Status: done
+- Commit: `Add UI formatting helpers`.
+- Files: created `src/web/formatting.py`, `tests/test_web_formatting.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 26 tests, OK.
+- Decisions: fixed English weekday/month tuples instead of `strftime`, so output is locale-independent; `file_size` rounds KB (minimum 1) and shows MB with one decimal.
+- Deviations: none.
 - Open: none.
