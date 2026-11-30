@@ -97,8 +97,9 @@ The repository is public, so it must stay generic: nothing specific to the owner
 - Logging to the console only; read with `docker logs`. No file handler, no mount.
 - Nothing persisted. The latest result lives in memory until the next generation
   or a restart.
-- `.env` holds only `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`, the same as
-  the owner's other Strava apps. After each restart the user presses "Connect to
+- `.env` holds `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET`, the same as
+  the owner's other Strava apps, and optionally the container's time zone `TZ`
+  (changed by the owner after review, so the script needs no local edits). After each restart the user presses "Connect to
   Strava" once; access and refresh token live in memory for the container's life
   and are refreshed when expired.
 - Strava in two steps (fetch, then choose rides); rides of every cycling type
@@ -257,10 +258,11 @@ tests/test_web_*.py            unittest
   `uvicorn web.main:app --host 0.0.0.0 --port 8000 --log-config web/uvicorn_log_config.ini`,
   `HEALTHCHECK` every 600 s running `web/healthcheck.py` against `/health`.
 - `create-container-route-tools.sh`: stop and remove the old container and image, rebuild, then
-  `docker run -d --name=route-tools --env-file .env -e TZ=… --restart unless-stopped -p <host port>:8000`.
-  Host port (default 8001, as 8000 is often taken) and time zone are variables
-  at the top; no personal paths, no mounts.
-- `.env.example` lists the two Strava variables with empty values.
+  `docker run -d --name=route-tools --env-file .env --restart unless-stopped -p <host port>:8000`.
+  Host port (default 8001, as 8000 is often taken) is a variable at the top; the
+  time zone comes from `TZ` in `.env`; no personal paths, no mounts.
+- `.env.example` lists the two Strava variables with empty values and a
+  commented-out `TZ` example.
 
 ### Dependencies
 

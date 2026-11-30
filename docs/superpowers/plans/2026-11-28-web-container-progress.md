@@ -211,3 +211,9 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - Docker: `.dockerignore` keeps `.env`, `.venv` and `.git` out of the build; the README shows how to copy CLI input and output with `docker cp`.
 - Checked: the same GPX folder gives a pixel-identical PNG from the CLI and the web app, and HTML pages that differ only in their file names.
 - Open: Docker build and a real Strava login on the owner's host.
+
+## Time zone in .env
+- Status: done. Owner's decision after review: the container's time zone is set with `TZ` in `.env` instead of `TIMEZONE` in `create-container-route-tools.sh`, so the tracked script needs no local edits.
+- Commit: `Take the container time zone from TZ in .env`.
+- Changed: the script (no `-e TZ`), `.env.example` (commented `# TZ=Europe/Oslo`; an empty `TZ=` would force UTC when running locally with `uv run --env-file`), README "Docker", the spec's Container section; one test added in `tests/test_web_container.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 117 tests OK.

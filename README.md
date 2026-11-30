@@ -204,10 +204,10 @@ only when **Include commutes** is ticked.
 
 ## Docker
 
-Copy `.env.example` to `.env` and fill it in, then adjust `HOST_PORT` and
-`TIMEZONE` at the top of `create-container-route-tools.sh`. Set `TIMEZONE` to
-your own, for example `Europe/Oslo`, so the from and to dates match your local
-days. Then run the script:
+Copy `.env.example` to `.env` and fill it in. Set `TZ` in `.env` to your own
+time zone, for example `TZ=Europe/Oslo`, so the from and to dates match your
+local days; without it the container runs on UTC. Change `HOST_PORT` at the top
+of `create-container-route-tools.sh` if 8001 is taken. Then run the script:
 
 ~~~bash
 ./create-container-route-tools.sh

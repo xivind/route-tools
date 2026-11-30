@@ -28,6 +28,11 @@ class ContainerFilesTests(unittest.TestCase):
         self.assertNotIn("/home/", text)
         self.assertTrue(os.access(REPO / "create-container-route-tools.sh", os.X_OK))
 
+    def test_time_zone_comes_from_env_file_not_the_script(self):
+        self.assertNotIn("TZ", (REPO / "create-container-route-tools.sh").read_text())
+        self.assertIn("# TZ=Europe/Oslo", (REPO / ".env.example").read_text().splitlines())
+        self.assertIn("`TZ`", (REPO / "README.md").read_text())
+
     def test_healthcheck_reports_unreachable_server(self):
         result = subprocess.run([sys.executable, str(REPO / "src/web/healthcheck.py")],
                                 capture_output=True, text=True,

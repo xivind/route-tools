@@ -3,7 +3,6 @@
 set -o xtrace
 
 HOST_PORT=8001
-TIMEZONE=UTC
 NAME=route-tools
 
 cd "$(dirname "$0")"
@@ -16,7 +15,6 @@ docker build -t "$NAME" -f DOCKERFILE .
 docker run -d \
   --name="$NAME" \
   --env-file .env \
-  -e TZ="$TIMEZONE" \
   --restart unless-stopped \
   -p "$HOST_PORT":8000 \
   "$NAME"
