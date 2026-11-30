@@ -65,3 +65,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `start_date_local` arrives with a `Z` but is local wall time, so its tzinfo is stripped before the offset is computed; the `time` name from `datetime` was dropped (it clashed with the `time` module) in favour of `datetime.min.time()`; the quota is taken from the last page's headers; a 401 disconnects, a 429 raises `RateLimitError` for the next quarter hour.
 - Deviations: none.
 - Open: none.
+
+## Task 7: Strava fetch job and streams to GPX
+- Status: done
+- Commit: `Fetch Strava streams with progress and write them as GPX`.
+- Files: changed `src/web/strava.py`, `tests/test_web_strava.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 59 tests OK.
+- Decisions: `fetch_rides` refuses more than 85 usable rides before any stream call, then checks quota for the exact usable count; the ride's own UTC offset is written into the GPX timestamps, so the generator dates an after-midnight ride by its local day.
+- Deviations: none.
+- Open: a live Strava fetch is still needed to confirm the stream keys and offsets against the real API.

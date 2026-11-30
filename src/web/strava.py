@@ -3,9 +3,11 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from typing import Mapping
+from typing import Callable, Mapping
 from urllib.parse import urlencode
 
+import gpxpy
+import gpxpy.gpx
 import requests
 
 AUTHORIZE_URL = "https://www.strava.com/oauth/authorize"
@@ -269,3 +271,50 @@ class StravaClient:
             "keys": "latlng,altitude,time", "key_by_type": "true",
         })
         return response.json()
+
+
+@dataclass
+class FetchResult:
+    rides: list[Ride]
+    streams: dict[int, dict]
+
+
+def fetch_rides(client, first, last, include_commutes, progress, now=lambda: datetime.now().astimezone()):
+    progress(0, None, "Finding rides")
+    rides, quota = client.list_rides(first, last, include_commutes)
+    usable = [ride for ride in rides if ride.has_gps]
+    if len(usable) > MAX_RIDES:
+        raise TooManyRidesError(
+            f"{len(usable)} rides found. At most {MAX_RIDES} can be fetched at a time. "
+            "Choose a shorter period.", count=len(usable))
+    check_quota(quota, len(usable), now())
+    streams = {}
+    for index, ride in enumerate(usable, start=1):
+        progress(index, len(usable), ride.name)
+        streams[ride.id] = client.fetch_streams(ride.id)
+    return FetchResult(rides, streams)
+
+
+def streams_to_gpx(ride, streams):
+    gpx = gpxpy.gpx.GPX()
+    track = gpxpy.gpx.GPXTrack(name=ride.name)
+    gpx.tracks.append(track)
+    segment = gpxpy.gpx.GPXTrackSegment()
+    track.segments.append(segment)
+    zone = timezone(ride.utc_offset)
+    latlng = streams["latlng"]["data"]
+    times = streams["time"]["data"]
+    altitudes = streams.get("altitude", {}).get("data")
+    start = ride.start.astimezone(zone)
+    for index, (latitude, longitude) in enumerate(latlng):
+        point = gpxpy.gpx.GPXTrackPoint(
+            latitude=latitude, longitude=longitude,
+            time=start + timedelta(seconds=times[index]))
+        if altitudes is not None:
+            point.elevation = altitudes[index]
+        segment.points.append(point)
+    return gpx.to_xml()
+
+
+def gpx_file_name(ride):
+    return f"{ride.local_date.isoformat()}_{ride.id}.gpx"

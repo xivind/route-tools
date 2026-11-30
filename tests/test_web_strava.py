@@ -5,6 +5,8 @@ import unittest
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlsplit
 
+import gpxpy
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from web import strava
@@ -144,6 +146,48 @@ class QuotaTests(unittest.TestCase):
 
     def test_next_quarter_hour_on_the_mark(self):
         self.assertEqual(strava.next_quarter_hour(self.NOW.replace(minute=15, second=0)), self.NOW.replace(minute=30))
+
+class StreamsToGpxTests(unittest.TestCase):
+    def test_gpx_uses_local_date_after_midnight(self):
+        ride = strava.ride_from_summary(summary(7, start="2026-06-30T22:30:00Z", local="2026-07-01T00:30:00Z"))
+        streams = {"latlng": {"data": [[60.0, 10.0], [60.01, 10.0]]}, "time": {"data": [0, 600]},
+                   "altitude": {"data": [100.0, 110.0]}}
+        parsed = gpxpy.parse(strava.streams_to_gpx(ride, streams))
+        self.assertEqual(parsed.tracks[0].name, ride.name)
+        self.assertEqual(parsed.get_time_bounds().start_time.strftime("%Y-%m-%d"), "2026-07-01")
+        self.assertEqual(parsed.get_duration(), 600)
+
+    def test_missing_altitude_gives_points_without_elevation(self):
+        ride = strava.ride_from_summary(summary(8))
+        streams = {"latlng": {"data": [[60.0, 10.0]]}, "time": {"data": [0]}}
+        point = gpxpy.parse(strava.streams_to_gpx(ride, streams)).tracks[0].segments[0].points[0]
+        self.assertIsNone(point.elevation)
+
+    def test_gpx_file_name(self):
+        ride = strava.ride_from_summary(summary(8))
+        self.assertEqual(strava.gpx_file_name(ride), "2026-06-30_8.gpx")
+
+
+class FetchRidesTests(unittest.TestCase):
+    def test_fetches_streams_for_usable_rides_and_reports_progress(self):
+        client = Mock()
+        rides = [strava.ride_from_summary(summary(1)), strava.ride_from_summary(summary(2, polyline=""))]
+        client.list_rides.return_value = (rides, strava.Quota(0, 100, 0, 1000))
+        client.fetch_streams.return_value = {"latlng": {"data": []}, "time": {"data": []}}
+        calls = []
+        result = strava.fetch_rides(client, date(2026, 6, 28), date(2026, 7, 6), False,
+                                    lambda *a: calls.append(a), now=lambda: QuotaTests.NOW)
+        self.assertEqual(calls, [(0, None, "Finding rides"), (1, 1, rides[0].name)])
+        self.assertEqual(list(result.streams), [1])
+        self.assertEqual(len(result.rides), 2)
+
+    def test_more_than_85_usable_rides_is_refused_before_streams(self):
+        client = Mock()
+        client.list_rides.return_value = ([strava.ride_from_summary(summary(i)) for i in range(86)], None)
+        with self.assertRaises(strava.TooManyRidesError) as caught:
+            strava.fetch_rides(client, date(2026, 1, 1), date(2026, 12, 31), False, lambda *a: None)
+        self.assertEqual(caught.exception.count, 86)
+        client.fetch_streams.assert_not_called()
 
 
 if __name__ == "__main__":
