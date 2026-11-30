@@ -4,8 +4,13 @@
 <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0">
 <p style="font-weight:600">{{ banner.title }}</p>
 {% if banner.text %}<p class="small" style="color:var(--ink)">{{ banner.text }}</p>{% endif %}
-{% if banner.retry %}
+{% if banner.retry == "fetch" %}
+<button class="btn" type="button" hx-post="/strava/fetch" hx-include="#fetch-form" hx-target="#main" hx-swap="innerHTML">{{ icon("refresh-cw") }}Try again</button>
+{% elif banner.retry %}
 <button class="btn" type="button" hx-post="/generate" hx-include="#wheel-form" hx-target="#main" hx-swap="innerHTML">{{ icon("refresh-cw") }}Try again</button>
+{% endif %}
+{% if banner.connect %}
+<a href="/strava/connect"><img src="/static/strava/connect-with-strava-orange@2x.png" alt="Connect with Strava" style="height:48px"></a>
 {% endif %}
 </div>
 <button class="x btn" type="button" aria-label="Close" data-remove=".banner" style="border:0;width:44px;padding:0">{{ icon("x") }}</button>

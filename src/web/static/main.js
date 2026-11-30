@@ -2,6 +2,55 @@
   "use strict";
 
   var TOAST_MS = 6000;
+  var DAY_COLOURS = ["var(--wheel-day-1)", "var(--wheel-day-2)", "var(--wheel-day-3)",
+                     "var(--wheel-day-4)", "var(--wheel-day-5)", "var(--wheel-day-6)",
+                     "var(--wheel-day-7)"];
+
+  function rideInputs() {
+    return Array.prototype.slice.call(
+      document.querySelectorAll('input[name="ride"][form="wheel-form"]'));
+  }
+
+  function formatKm(km) {
+    return km.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+
+  function updateRides() {
+    var inputs = rideInputs();
+    if (!inputs.length) return;
+    var chosen = inputs.filter(function (input) { return input.checked; });
+    var km = chosen.reduce(function (sum, input) {
+      var row = input.closest(".li");
+      return sum + parseFloat((row && row.dataset.km) || "0");
+    }, 0);
+    var count = document.querySelector("[data-ride-count]");
+    if (count) {
+      count.textContent = chosen.length + " of " + inputs.length + " chosen · " +
+        formatKm(km) + " km";
+    }
+    var label = document.querySelector("[data-make-label]");
+    if (label) {
+      label.textContent = "Make wheel from " + chosen.length +
+        (chosen.length === 1 ? " ride" : " rides");
+    }
+    var colours = {};
+    var next = 0;
+    inputs.forEach(function (input) {
+      var row = input.closest(".li");
+      if (!row) return;
+      var swatch = row.querySelector(".sw");
+      if (!input.checked) {
+        if (swatch) swatch.style.background = "transparent";
+        return;
+      }
+      var day = row.dataset.date || "";
+      if (!(day in colours)) {
+        colours[day] = DAY_COLOURS[next % DAY_COLOURS.length];
+        next += 1;
+      }
+      if (swatch) swatch.style.background = colours[day];
+    });
+  }
 
   function updateScale(input) {
     var field = input.closest(".field");
@@ -47,9 +96,21 @@
   function bind(root) {
     bindScale(root);
     bindToasts(root);
+    updateRides();
   }
 
+  document.addEventListener("change", function (event) {
+    if (event.target.matches('input[name="ride"]')) updateRides();
+  });
+
   document.addEventListener("click", function (event) {
+    var choose = event.target.closest("[data-choose]");
+    if (choose) {
+      var value = choose.dataset.choose === "all";
+      rideInputs().forEach(function (input) { if (!input.disabled) input.checked = value; });
+      updateRides();
+      return;
+    }
     var button = event.target.closest("[data-remove]");
     if (!button) return;
     var target = button.closest(button.dataset.remove);

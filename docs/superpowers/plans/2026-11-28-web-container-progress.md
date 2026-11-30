@@ -10,7 +10,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 - Docker is not installed on this machine, so the image build, `HEALTHCHECK` and container run (Task 12) cannot be checked here.
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
-- No browser binary was found on this machine, so the page cannot be compared by eye with the sketches (`design/route-tools/sketches/`) here.
+- No browser binary was found on this machine, so the page cannot be compared by eye with the sketches (`design/route-tools/sketches/`) here, and the ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) is only exercised by reading the rendered HTML, not in a browser.
 
 ## Task 1: Project setup
 - Status: done
@@ -100,4 +100,13 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Tests: `uv run python -m unittest discover -s tests -v` → 76 tests OK.
 - Decisions: the result view's "Rides" summary lives in `_side.html`'s `#source-panel` (the sketches put it in the side card), so "Change files" can swap it back for the drop zone; `file_size` is fed `data|length` because the template holds bytes, not sizes; the upload error and the "Add at least one GPX file." error both render from one merged value so either path shows it.
 - Deviations: the CSS the plan lists for Task 10 (`app.css`) was already added with the Task 9 copy (sliding bar, checkerboard frame, toast countdown, `#toasts` container); no further `app.css` change was needed. `test_web_app.py` now inserts the `tests/` folder on `sys.path` to reuse `point`/`white_tiles` from `tests/test_transit.py`, as `tests/test_web_wheel.py` does.
+- Open: none.
+
+## Task 11: Strava connect, fetch and choose rides
+- Status: done
+- Commit: `Add Strava connect, ride fetch with progress and ride selection`.
+- Files: changed `src/web/main.py`, `src/web/templates/_header.html`, `_source_strava.html`, `_banner.html`, `_side.html`, `_options.html`, `src/web/static/main.js`, `tests/test_web_app.py`; created `src/web/templates/_rides.html` and `src/web/static/strava/` (`connect-with-strava-orange@2x.png`, `powered-by-strava-orange.svg`, the official artwork from Strava's brand downloads).
+- Tests: `uv run python -m unittest tests.test_web_app -v` → 26 tests OK; `uv run python -m unittest discover -s tests -v` → 88 tests OK.
+- Decisions: every `/strava/...` route answers 404 while `state.auth is None`, so an unconfigured app looks like it has no Strava at all; the callback's `state` query parameter and the fetch form's `from` field are bound with `Query(alias="state")` and `Form(alias="from")` because `state` is a module global and `from` is a Python keyword; the fetch form and the ride list are separate elements, and each ride checkbox carries `form="wheel-form"` so one form post carries both the rides and the options (htmx's `new FormData(form)` and `form.elements` both follow the `form` attribute); a failed fetch is retried through `hx-post="/strava/fetch" hx-include="#fetch-form"` so the dates are not retyped; `day_swatches` (a Jinja global) assigns the seven wheel colours to ticked rides by first sight of their date, and `main.js` repeats the same rule in the browser.
+- Deviations: the plan's file list names `_result.html` and `_status.html` for this task, but neither needed a change — the "Rides" card the plan describes lives in `_side.html` (as in the sketches), and `_status.html` from Task 10 already renders the fetch bar and labels; the plan's button text `Make wheel from {n} rides` is rendered plural-aware (`1 ride`, `2 rides`) to avoid "1 rides"; the Task 9 test `test_strava_tab_with_credentials_shows_fetch_form` asserted the fetch form on an unconnected app, which this task's behaviour replaces, so it now connects first, and a new `test_strava_tab_without_connection_offers_connect` covers the connect button; `_rides.html` uses `(ride.distance_m / 1000)|km` because the `km` filter formats a value that is already in kilometres.
 - Open: none.
