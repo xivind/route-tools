@@ -10,7 +10,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 - Docker is not installed on this machine, so the image build, `HEALTHCHECK` and container run (Task 12) cannot be checked here; the same files were checked without Docker instead (uvicorn with the log config, `web/healthcheck.py` against the running server, `generate-wheel.py --help`).
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
-- No browser binary was found on this machine, so the page cannot be compared by eye with the sketches (`design/route-tools/sketches/`) here, and the ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) is only exercised by reading the rendered HTML, not in a browser. The layout at about 400 px width is likewise unchecked.
+- The GPX flow, the options, toasts, the Strava header and the 400 px layout were checked in Chrome during the review (see "Review fixes"). The ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) still needs a real Strava fetch to be seen in a browser.
 - That other apps sharing the same Strava API application keep syncing while this app runs (the reason it leaves 10 of the 100 quarter-hour requests free) cannot be checked here, because no real Strava application or login is available.
 
 ## Task 1: Project setup
@@ -197,3 +197,17 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 ### Open items for the reviewer
 
 - Nothing is left undone in the plan. The four items under **Not verified** are the only checks that need a machine with Docker, a browser and a real Strava application.
+
+## Review fixes
+- Status: done. Claude reviewed the branch in Chrome and fixed every finding, with a failing test first for each one (116 tests, all OK).
+- Commit: `Fix review findings: re-upload, options, results, toasts and Strava header`.
+- Browser-only bugs: a second upload or "Change files" removed `#source-panel` (outerHTML swap of a fragment without it); segmented options kept the server's `.on` highlight; toasts inserted by htmx never closed (`querySelectorAll` skips the root).
+- State: a job that finished while no page polled `/status` is now collected by `/`, `/generate` and `/strava/fetch`, so its result is never dropped; the result keeps the options it was made with; a lost Strava sign-in updates the header (`_conn.html`, out of band).
+- Options: a rejected form keeps what was typed, opens "Train or ferry" when its fields have errors and uses the app's messages (`novalidate`); values use `%g`, so 2.5 min stays 2.5.
+- Copy: banner texts are back to the plan's table; "Fetched 1 ride" is singular; the result line uses the full background words.
+- Robustness: non-numeric `ride` values are ignored; Strava streams without `latlng` or of unequal length give a short track instead of an error; "Not connected" on fetch keeps the view under the banner; "Make wheel" is disabled on the Strava tab until rides are fetched.
+- CSS: inline styles moved to `app.css` (only the progress-bar width stays inline, as it is data); day swatches use `data-day`; form fields have spacing like the sketches.
+- Added the plan's missing test `test_options_errors_are_shown_inline` and the two missing assertions in `test_failed_map_download_keeps_view_and_offers_retry`; changed one assertion in `test_fetch_lists_rides_then_generates_from_chosen` from the inline colour to `data-day="1"`.
+- Docker: `.dockerignore` keeps `.env`, `.venv` and `.git` out of the build; the README shows how to copy CLI input and output with `docker cp`.
+- Checked: the same GPX folder gives a pixel-identical PNG from the CLI and the web app, and HTML pages that differ only in their file names.
+- Open: Docker build and a real Strava login on the owner's host.

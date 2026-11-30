@@ -163,6 +163,18 @@ class StreamsToGpxTests(unittest.TestCase):
         point = gpxpy.parse(strava.streams_to_gpx(ride, streams)).tracks[0].segments[0].points[0]
         self.assertIsNone(point.elevation)
 
+    def test_streams_without_latlng_give_a_track_without_points(self):
+        ride = strava.ride_from_summary(summary(9))
+        parsed = gpxpy.parse(strava.streams_to_gpx(ride, {"time": {"data": [0, 1]}}))
+        self.assertEqual(parsed.get_points_no(), 0)
+
+    def test_streams_of_unequal_length_stop_at_the_shortest(self):
+        ride = strava.ride_from_summary(summary(10))
+        streams = {"latlng": {"data": [[60.0, 10.0], [60.01, 10.0], [60.02, 10.0]]},
+                   "time": {"data": [0, 600]}, "altitude": {"data": [100.0]}}
+        points = gpxpy.parse(strava.streams_to_gpx(ride, streams)).tracks[0].segments[0].points
+        self.assertEqual([(p.elevation, p.time.minute) for p in points], [(100.0, 0), (None, 10)])
+
     def test_gpx_file_name(self):
         ride = strava.ride_from_summary(summary(8))
         self.assertEqual(strava.gpx_file_name(ride), "2026-06-30_8.gpx")

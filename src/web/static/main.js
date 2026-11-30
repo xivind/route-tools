@@ -2,9 +2,7 @@
   "use strict";
 
   var TOAST_MS = 6000;
-  var DAY_COLOURS = ["var(--wheel-day-1)", "var(--wheel-day-2)", "var(--wheel-day-3)",
-                     "var(--wheel-day-4)", "var(--wheel-day-5)", "var(--wheel-day-6)",
-                     "var(--wheel-day-7)"];
+  var DAY_COUNT = 7;
 
   function rideInputs() {
     return Array.prototype.slice.call(
@@ -39,16 +37,17 @@
       var row = input.closest(".li");
       if (!row) return;
       var swatch = row.querySelector(".sw");
+      if (!swatch) return;
       if (!input.checked) {
-        if (swatch) swatch.style.background = "transparent";
+        delete swatch.dataset.day;
         return;
       }
       var day = row.dataset.date || "";
       if (!(day in colours)) {
-        colours[day] = DAY_COLOURS[next % DAY_COLOURS.length];
+        colours[day] = String(next % DAY_COUNT + 1);
         next += 1;
       }
-      if (swatch) swatch.style.background = colours[day];
+      swatch.dataset.day = colours[day];
     });
   }
 
@@ -90,7 +89,9 @@
   }
 
   function bindToasts(root) {
-    (root || document).querySelectorAll(".toast").forEach(startToast);
+    root = root || document;
+    if (root.matches && root.matches(".toast")) startToast(root);
+    root.querySelectorAll(".toast").forEach(startToast);
   }
 
   function bind(root) {

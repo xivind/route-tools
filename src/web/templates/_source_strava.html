@@ -4,7 +4,7 @@
 <p class="small">Strava is not set up. Add STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to .env and restart.</p>
 {% elif not state.auth.connected %}
 <p class="small">Connect to Strava to fetch your rides.</p>
-<a href="/strava/connect"><img src="/static/strava/connect-with-strava-orange@2x.png" alt="Connect with Strava" style="height:48px"></a>
+<a href="/strava/connect"><img class="strava-connect" src="/static/strava/connect-with-strava-orange@2x.png" alt="Connect with Strava"></a>
 {% else %}
 <form id="fetch-form" hx-post="/strava/fetch" hx-target="#main" hx-swap="innerHTML">
 <div class="row">
@@ -18,5 +18,5 @@
 <p class="small">Only rides are fetched, of every type. At most 85 at a time.</p>
 <button class="btn primary wide" type="submit">{{ icon("refresh-cw") }}{% if state.fetch %}Fetch again{% else %}Fetch rides{% endif %}</button>
 </form>
-<img src="/static/strava/powered-by-strava-orange.svg" alt="Powered by Strava" style="height:24px;align-self:flex-start">
+<img class="powered-logo" src="/static/strava/powered-by-strava-orange.svg" alt="Powered by Strava">
 {% endif %}

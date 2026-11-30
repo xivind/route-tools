@@ -9,6 +9,9 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import re
+
+import gpxpy.gpx
 import requests
 from fastapi.testclient import TestClient
 from test_transit import point, white_tiles
@@ -38,6 +41,7 @@ def streams_response():
     return response
 
 
+REPO = Path(__file__).resolve().parents[1]
 GPX_DAY1 = gpx_document("2026-05-01")
 GPX_DAY2 = gpx_document("2026-05-02")
 
@@ -172,6 +176,108 @@ class GpxFlowTests(AppTestCase):
         html = self.client.get("/status").text
         self.assertIn("Could not download the map", html)
         self.assertIn("Try again", html)
+        self.assertIn("Your wheel appears here", html)
+        self.assertNotIn("Could not download the map", self.client.get("/").text)
+
+    def test_options_errors_are_shown_inline(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        response = self.client.post("/generate", data={"map_scale": "50"})
+        self.assertIn("Map scale must be between 100 and 400 %.", response.text)
+
+
+class ReviewFixTests(AppTestCase):
+    """Problems found in the review that the plan's tests did not catch."""
+
+    def upload(self, *files):
+        return self.client.post("/gpx", files=[("files", (name, data, "application/gpx+xml"))
+                                               for name, data in files])
+
+    def make_html_wheel(self, **fields):
+        self.client.post("/generate", data={"output": "html", **fields})
+        main.state.jobs.join()
+
+    def test_upload_and_change_files_swap_inside_source_panel(self):
+        swap = 'hx-target="#source-panel" hx-swap="innerHTML"'
+        self.assertIn(swap, self.client.get("/").text)
+        self.assertIn(swap, self.upload(("a.gpx", GPX_DAY1)).text)
+        self.make_html_wheel()
+        self.assertIn(swap, self.client.get("/status").text)
+        self.assertIn("Change files", self.client.get("/").text)
+
+    def test_page_shows_result_of_job_that_finished_unseen(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        self.make_html_wheel()
+        self.assertIn("Download wheel page", self.client.get("/").text)
+
+    def test_next_job_does_not_drop_unseen_result(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        self.make_html_wheel()
+        self.make_html_wheel()
+        self.client.get("/status")
+        self.assertEqual(main.state.result_version, 2)
+
+    def test_invalid_options_keep_what_was_typed(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        html = self.client.post("/generate", data={"output": "html", "background": "white",
+                                                   "transit_gap_min": "0"}).text
+        self.assertIn('name="output" value="html" checked', html)
+        self.assertIn('name="background" value="white" checked', html)
+        self.assertIn('name="transit_gap_min" type="number" min="0" step="any" value="0"', html)
+        self.assertIn("<details open>", html)
+        self.assertIn("Pause must be more than 0 minutes.", html)
+
+    def test_fractional_pause_is_kept(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        self.make_html_wheel(transit_gap_min="2.5")
+        self.client.get("/status")
+        html = self.client.get("/").text
+        self.assertIn('value="2.5"', html)
+        self.assertIn("2.5 min, 1 km", html)
+
+    def test_wheel_form_leaves_validation_to_the_app(self):
+        form_tag = re.search(r'<form id="wheel-form"[^>]*>', self.client.get("/").text).group(0)
+        self.assertIn("novalidate", form_tag)
+
+    def test_failed_wheel_keeps_the_look_of_the_previous_result(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        with self.tiles():
+            self.client.post("/generate", data={"output": "png"})
+            main.state.jobs.join()
+        self.client.get("/status")
+        with patch.object(wheel.load_generator().requests, "get", side_effect=requests.ConnectionError()):
+            self.client.post("/generate", data={"output": "png", "background": "transparent"})
+            main.state.jobs.join()
+        html = self.client.get("/status").text
+        self.assertIn("frame dark", html)
+        self.assertIn("PNG image, dark,", html)
+
+    def test_result_line_names_background_like_the_options(self):
+        self.upload(("a.gpx", GPX_DAY1))
+        self.make_html_wheel(background="transparent", transparent_theme="dark")
+        self.assertIn("Interactive pages, transparent, for dark backgrounds", self.client.get("/status").text)
+
+    def test_banner_copy_matches_plan(self):
+        self.assertEqual(main.banner_for(wheel.NoTracksError())["text"],
+                         "None of the rides had a usable GPS track. "
+                         "Check that the files are GPX files with track points.")
+        self.assertEqual(main.banner_for(gpxpy.gpx.GPXXMLSyntaxException("x", None))["text"],
+                         "One of the files is not valid GPX. Remove it and try again.")
+        self.assertEqual(main.banner_for(RuntimeError("x"))["text"],
+                         "The wheel could not be made. The details are in the log (docker logs route-tools).")
+
+    def test_upload_error_is_gone_after_reload(self):
+        self.upload(("notes.txt", b"hi"))
+        self.assertNotIn("Only .gpx files can be added", self.client.get("/").text)
+
+    def test_segmented_controls_highlight_the_checked_option(self):
+        css = (REPO / "src/web/static/app.css").read_text()
+        self.assertIn(".seg label:has(input:checked)", css)
+        self.assertNotIn('<label class="on">', self.client.get("/").text)
+
+    def test_templates_have_no_inline_styles_except_progress_width(self):
+        for path in (REPO / "src/web/templates").glob("*.html"):
+            styles = re.findall(r'style="([^"]*)"', path.read_text())
+            self.assertTrue(all(style.startswith("width:{{ (100") for style in styles), (path.name, styles))
 
 
 class StravaFlowTests(AppTestCase):
@@ -235,7 +341,7 @@ class StravaFlowTests(AppTestCase):
         self.assertIn("No GPS track", html)
         self.assertIn("1 of 2 chosen · 52.3 km", html)
         self.assertIn("52.3 km", html)
-        self.assertIn("var(--wheel-day-1)", html)
+        self.assertIn('data-day="1"', html)
         self.assertIn("Make wheel from 1 ride", self.client.get("/").text)
         self.client.post("/generate", data={"output": "html", "ride": ["1"]})
         main.state.jobs.join()
@@ -268,6 +374,47 @@ class StravaFlowTests(AppTestCase):
         banner = main.banner_for(error)
         self.assertEqual(banner["title"], "Not enough Strava requests left for 64 rides")
         self.assertIn("Try again at 14:15", banner["text"])
+
+    def test_lost_sign_in_updates_the_header(self):
+        self.connect()
+        self.session.get.return_value = Mock(status_code=401, headers={})
+        self.client.post("/strava/fetch", data={"from": "2026-06-28", "to": "2026-07-06"})
+        main.state.jobs.join()
+        html = self.client.get("/status").text
+        self.assertIn('<div id="conn" class="conn" hx-swap-oob="true">', html)
+        self.assertIn("Strava not connected", html)
+
+    def test_connect_button_is_not_in_a_placeholder_box(self):
+        html = self.client.get("/").text
+        self.assertIn('<div id="conn" class="conn">', html)
+        self.assertNotIn("strava-btn", html)
+
+    def test_ride_values_that_are_not_numbers_are_ignored(self):
+        self.connect()
+        main.state.source = "strava"
+        main.state.fetch = strava.FetchResult(rides=[], streams={})
+        response = self.client.post("/generate", data={"ride": "x"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Choose at least one ride.", response.text)
+
+    def test_fetch_without_connection_keeps_the_ride_list(self):
+        main.state.fetch = strava.FetchResult(rides=[strava.ride_from_summary(summary(1))], streams={})
+        main.state.view = "rides"
+        html = self.client.post("/strava/fetch", data={"from": "2026-06-28", "to": "2026-07-06"}).text
+        self.assertIn("Not connected to Strava", html)
+        self.assertIn("Rides from Strava", html)
+
+    def test_make_wheel_is_disabled_before_rides_are_fetched(self):
+        self.connect()
+        html = self.client.get("/source/strava").text
+        self.assertIn('<button class="btn primary wide" type="submit" disabled>', html)
+
+    def test_fetched_toast_is_singular_for_one_ride(self):
+        self.connect()
+        self.session.get.side_effect = [list_page([summary(1)]), streams_response()]
+        self.client.post("/strava/fetch", data={"from": "2026-06-28", "to": "2026-07-06"})
+        main.state.jobs.join()
+        self.assertIn("Fetched 1 ride<", self.client.get("/status").text)
 
 
 if __name__ == "__main__":

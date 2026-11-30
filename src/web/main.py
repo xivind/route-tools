@@ -20,8 +20,8 @@ from .strava import (NotConnectedError, RateLimitError, StravaAuth, StravaClient
                      StravaError, TooManyRidesError, fetch_rides, gpx_file_name,
                      streams_to_gpx)
 from .wheel import (DAY_NAME, DEFAULT_OPTIONS, HTML_NAME, PNG_NAME, NoTracksError,
-                    describe_options, is_gpx_name, load_generator, make_wheel,
-                    parse_options, safe_gpx_name)
+                    background_words, describe_options, is_gpx_name, load_generator,
+                    make_wheel, parse_options, safe_gpx_name)
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -42,6 +42,24 @@ templates.env.globals["DAY_NAME"] = DAY_NAME
 
 FRAME_CLASS = {"dark": "dark", "white": "white", "transparent": "checker"}
 EMPTY_FETCH_FORM = {"from_date": "", "to_date": "", "include_commutes": False}
+TEXT_FIELDS = ("output", "background", "transparent_theme", "map_scale",
+               "transit_gap_min", "transit_min_km")
+
+
+def option_values(options) -> dict:
+    """The options as the strings the form fields show (`%g`, so 2.5 stays 2.5)."""
+    return {
+        "output": options.output,
+        "background": options.background,
+        "transparent_theme": options.transparent_theme or "light",
+        "map_scale": f"{options.map_scale:g}",
+        "transit_gap_min": f"{options.transit_gap_min:g}",
+        "transit_min_km": f"{options.transit_min_km:g}",
+        "transit_between_files": options.transit_between_files,
+    }
+
+
+templates.env.globals["option_values"] = option_values
 
 
 @dataclass
@@ -55,6 +73,7 @@ class AppState:
     fetch_form: dict = field(default_factory=lambda: dict(EMPTY_FETCH_FORM))
     options: object = DEFAULT_OPTIONS
     result: object | None = None
+    result_options: object = DEFAULT_OPTIONS
     result_version: int = 0
     view: str = "empty"
     chosen: set | None = None
@@ -85,18 +104,32 @@ def render(name: str, **context) -> str:
     return templates.get_template(name).render(**context)
 
 
-def side_html(busy: bool | None = None, errors: dict | None = None, oob: bool = False) -> str:
+def side_html(busy: bool | None = None, errors: dict | None = None, oob: bool = False,
+              values: dict | None = None) -> str:
     return render("_side.html", busy=state.jobs.busy() if busy is None else busy,
-                  errors=errors or {}, oob=oob)
+                  errors=errors or {}, oob=oob, values=values)
+
+
+def typed_values(form) -> dict:
+    """What the user just submitted, over the stored options, so a rejected form keeps it."""
+    values = option_values(state.options)
+    values.update({name: form[name] for name in TEXT_FIELDS if name in form})
+    values["transit_between_files"] = form.get("transit_between_files") == "on"
+    return values
 
 
 def toast_html(message: str) -> str:
     return '<div hx-swap-oob="beforeend:#toasts">' + render("_toast.html", toast=message) + "</div>"
 
 
+def conn_html() -> str:
+    return render("_conn.html", oob=True) if state.auth is not None else ""
+
+
 def _result_context() -> dict:
     result = state.result
-    background = state.options.background
+    options = state.result_options
+    background = background_words(options).lower()
     if result.kind == "png":
         width, height = Image.open(io.BytesIO(result.files[PNG_NAME])).size
         summary = f"PNG image, {background}, {width:,} \N{MULTIPLICATION SIGN} {height:,} px"
@@ -105,7 +138,7 @@ def _result_context() -> dict:
     return {
         "result": result,
         "summary": summary,
-        "frame": FRAME_CLASS[background],
+        "frame": FRAME_CLASS[options.background],
         "distance": f"{result.totals.distance_km:,.1f}",
         "elevation": f"{result.totals.elev_gain_m:,.0f}",
         "transit": f"{result.totals.transit_km:,.1f}",
@@ -135,7 +168,9 @@ def main_html() -> str:
 def banner_for(error: BaseException, kind: str = "wheel") -> dict:
     if isinstance(error, NoTracksError):
         return {"title": "No rides to draw",
-                "text": "The GPX files held no rides.", "retry": None}
+                "text": "None of the rides had a usable GPS track. "
+                        "Check that the files are GPX files with track points.",
+                "retry": None}
     if isinstance(error, RateLimitError):
         limit = ("Strava allows a limited number of requests per quarter hour and per day, "
                  "shared with other apps that use the same Strava API application.")
@@ -161,12 +196,13 @@ def banner_for(error: BaseException, kind: str = "wheel") -> dict:
                 "retry": kind}
     if isinstance(error, (gpxpy.gpx.GPXException, UnicodeDecodeError)):
         return {"title": "A GPX file could not be read",
-                "text": "The generator could not read one of the GPX files. "
-                        "Remove it and try again.",
+                "text": "One of the files is not valid GPX. Remove it and try again.",
                 "retry": None}
     if isinstance(error, (ValueError, load_generator().WheelSaveError)):
         return {"title": "The wheel could not be made", "text": str(error), "retry": None}
-    return {"title": "Something went wrong", "text": "Try again.", "retry": None}
+    return {"title": "Something went wrong",
+            "text": "The wheel could not be made. The details are in the log (docker logs route-tools).",
+            "retry": None}
 
 
 def _wheel_work(uploads: dict, rides: list, options):
@@ -190,6 +226,7 @@ def _apply(job) -> None:
         return
     if job.kind == "wheel":
         state.result = job.result
+        state.result_options = state.options
         state.result_version += 1
         state.view = "result"
     elif job.kind == "fetch":
@@ -208,11 +245,36 @@ def _day_swatches(rides, ticked) -> dict:
         day = ride.local_date
         if day not in by_date:
             by_date[day] = len(by_date) % 7 + 1
-        swatches[ride.id] = f"var(--wheel-day-{by_date[day]})"
+        swatches[ride.id] = by_date[day]
     return swatches
 
 
 templates.env.globals["day_swatches"] = _day_swatches
+
+
+def _collect_finished():
+    """Store the outcome of a job that finished since the last look, and return it.
+
+    Every request that shows or starts something calls this first, so a result is kept
+    even when no page was polling `/status` when the job ended.
+    """
+    finished = state.jobs.take_finished()
+    if finished is not None:
+        _apply(finished)
+    return finished
+
+
+def _busy_html() -> str:
+    banner = {"title": "Another job is running",
+              "text": "Wait until it is done, then try again.", "retry": None}
+    return render("_banner.html", banner=banner) + render("_status.html", status=state.jobs.status)
+
+
+def _start(kind: str, stage: str, work) -> HTMLResponse:
+    if not state.jobs.start(kind, stage, work):
+        return HTMLResponse(_busy_html())
+    return HTMLResponse(render("_status.html", status=state.jobs.status)
+                        + side_html(busy=True, oob=True))
 
 
 def require_strava() -> None:
@@ -229,9 +291,20 @@ def _parse_day(text: str):
 
 # --- routes ----------------------------------------------------------------
 
+def _finished_toast(finished) -> str | None:
+    if finished is None or finished.error is not None:
+        return None
+    if finished.kind == "wheel":
+        return "Wheel ready"
+    count = len(finished.result.rides)
+    return f"Fetched {count} ride{'' if count == 1 else 's'}"
+
+
 @app.get("/", response_class=HTMLResponse)
 def page(request: Request):
-    toast, state.toast = state.toast, None
+    toast = _finished_toast(_collect_finished())
+    toast, state.toast = toast or state.toast, None
+    state.upload_errors = {}
     return templates.TemplateResponse(request, "index.html", {
         "state": state,
         "busy": state.jobs.busy(),
@@ -343,32 +416,29 @@ def strava_fetch(request: Request, first: str = Form("", alias="from"),
         return HTMLResponse(side_html(errors=errors),
                             headers={"HX-Retarget": "#side", "HX-Reswap": "outerHTML"})
     state.fetch_form = {"from_date": first, "to_date": last, "include_commutes": include_commutes}
+    _collect_finished()
     if not state.auth.connected:
-        banner = banner_for(NotConnectedError("Not connected to Strava."))
-        return HTMLResponse(render("_banner.html", banner=banner))
+        state.banner = banner_for(NotConnectedError("Not connected to Strava."))
+        return HTMLResponse(main_html())
     if state.jobs.busy():
-        banner = {"title": "Another job is running",
-                  "text": "Wait until it is done, then try again.", "retry": None}
-        return HTMLResponse(render("_banner.html", banner=banner)
-                            + render("_status.html", status=state.jobs.status))
-    state.jobs.start("fetch", "Fetching from Strava",
-                     lambda progress: fetch_rides(state.client, first_day, last_day,
-                                                  include_commutes, progress))
-    return HTMLResponse(render("_status.html", status=state.jobs.status)
-                        + side_html(busy=True, oob=True))
+        return HTMLResponse(_busy_html())
+    return _start("fetch", "Fetching from Strava",
+                  lambda progress: fetch_rides(state.client, first_day, last_day,
+                                               include_commutes, progress))
 
 
 @app.post("/generate", response_class=HTMLResponse)
 async def generate(request: Request):
     form = await request.form()
+    _collect_finished()
     options, errors = parse_options(form)
     if options is None:
-        return HTMLResponse(side_html(errors=errors),
+        return HTMLResponse(side_html(errors=errors, values=typed_values(form)),
                             headers={"HX-Retarget": "#side", "HX-Reswap": "outerHTML"})
     uploads, rides = dict(state.uploads), []
     if state.source == "strava":
         fetch = state.fetch
-        ticked = {int(value) for value in form.getlist("ride")}
+        ticked = {int(value) for value in form.getlist("ride") if value.isdigit()}
         usable = [ride for ride in (fetch.rides if fetch else []) if ride.has_gps]
         chosen = [ride for ride in usable if ride.id in ticked]
         if not chosen:
@@ -378,30 +448,26 @@ async def generate(request: Request):
         uploads = {}
         rides = [(ride, dict(fetch.streams[ride.id])) for ride in chosen]
     elif not uploads:
-        return HTMLResponse(side_html(errors={"files": "Add at least one GPX file."}),
+        return HTMLResponse(side_html(errors={"files": "Add at least one GPX file."},
+                                      values=typed_values(form)),
                             headers={"HX-Retarget": "#side", "HX-Reswap": "outerHTML"})
     if state.jobs.busy():
-        banner = {"title": "Another job is running",
-                  "text": "Wait until it is done, then try again.", "retry": None}
-        return HTMLResponse(render("_banner.html", banner=banner)
-                            + render("_status.html", status=state.jobs.status))
+        return HTMLResponse(_busy_html())
     state.options = options
-    state.jobs.start("wheel", "Making wheel", _wheel_work(uploads, rides, options))
-    return HTMLResponse(render("_status.html", status=state.jobs.status)
-                        + side_html(busy=True, oob=True))
+    return _start("wheel", "Making wheel", _wheel_work(uploads, rides, options))
 
 
 @app.get("/status", response_class=HTMLResponse)
 def status(request: Request):
-    finished = state.jobs.take_finished()
+    finished = _collect_finished()
     if finished is None:
         return HTMLResponse(main_html())
-    _apply(finished)
     body = main_html() + side_html(oob=True)
-    if finished.error is None and finished.kind == "wheel":
-        body += toast_html("Wheel ready")
-    elif finished.error is None and finished.kind == "fetch":
-        body += toast_html(f"Fetched {len(finished.result.rides)} rides")
+    if finished.kind == "fetch":
+        body += conn_html()
+    toast = _finished_toast(finished)
+    if toast:
+        body += toast_html(toast)
     return HTMLResponse(body)
 
 

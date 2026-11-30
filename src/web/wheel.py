@@ -82,13 +82,14 @@ def parse_options(form):
                         transit_gap_min, transit_min_km, transit_between_files), {}
 
 
-def describe_options(options):
-    parts = ["PNG image" if options.output == "png" else "Interactive pages"]
+def background_words(options):
     if options.background == "transparent":
-        theme = options.transparent_theme or "light"
-        parts.append(f"Transparent, for {theme} backgrounds")
-    else:
-        parts.append("Dark" if options.background == "dark" else "White")
+        return f"Transparent, for {options.transparent_theme or 'light'} backgrounds"
+    return "Dark" if options.background == "dark" else "White"
+
+
+def describe_options(options):
+    parts = ["PNG image" if options.output == "png" else "Interactive pages", background_words(options)]
     if options.output == "png":
         parts.append(f"Map scale {options.map_scale:g} %")
     transit = f"Train or ferry {options.transit_gap_min:g} min, {options.transit_min_km:g} km"

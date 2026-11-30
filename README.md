@@ -215,10 +215,13 @@ days. Then run the script:
 
 Open `http://<host>:8001`. Logs are in `docker logs route-tools`. The
 command-line tool is inside the container too, but its GPX files must be in the
-container first (for example with `docker cp`):
+container first, and the result is written inside the container (to
+`/app/docs`), so copy both with `docker cp`:
 
 ~~~bash
+docker cp gpx_tracks route-tools:/app/src/gpx_tracks
 docker exec route-tools python generate-wheel.py "gpx_tracks"
+docker cp route-tools:/app/docs/activity_wheel.png .
 ~~~
 
 ## How to use with Strava Data

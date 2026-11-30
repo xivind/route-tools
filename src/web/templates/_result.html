@@ -1,8 +1,8 @@
 {% from "_icons.html" import icon %}
-<section class="card" aria-labelledby="res-h" style="gap:24px">
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+<section class="card result" aria-labelledby="res-h">
+<div class="result-head">
 <div>
-<h2 id="res-h" style="font-size:20px;line-height:26px;font-weight:700">{% if result.first_date %}{{ result.first_date|date_range(result.last_date) }}{% else %}Activity wheel{% endif %}</h2>
+<h2 id="res-h" class="result-title">{% if result.first_date %}{{ result.first_date|date_range(result.last_date) }}{% else %}Activity wheel{% endif %}</h2>
 <p class="small">{{ summary }}</p>
 </div>
 {% if result.kind == "png" %}
@@ -24,7 +24,7 @@
 {% if result.kind == "png" %}
 <div class="frame {{ frame }}"><img src="/result/{{ PNG_NAME }}?v={{ state.result_version }}" alt="Activity wheel of {{ result.totals.rides }} rides"></div>
 {% else %}
-<div class="frame {{ frame }}"><iframe src="/result/{{ HTML_NAME }}?v={{ state.result_version }}" title="Interactive activity wheel" style="width:100%;height:760px;border:0"></iframe></div>
+<div class="frame {{ frame }}"><iframe class="wheel-page" src="/result/{{ HTML_NAME }}?v={{ state.result_version }}" title="Interactive activity wheel"></iframe></div>
 <p class="small">Put both files in the docs folder to publish them on GitHub Pages.</p>
 {% endif %}
 </section>

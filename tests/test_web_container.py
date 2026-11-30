@@ -42,6 +42,14 @@ class ContainerFilesTests(unittest.TestCase):
         self.assertIn("Authorization Callback Domain", text)
         self.assertIn("python src\\generate-wheel.py", text)
 
+    def test_readme_tells_how_to_get_cli_output_out_of_the_container(self):
+        self.assertIn("docker cp route-tools:/app/docs/activity_wheel.png", (REPO / "README.md").read_text())
+
+    def test_dockerignore_keeps_secrets_and_local_files_out_of_the_build(self):
+        lines = (REPO / ".dockerignore").read_text().split()
+        for entry in [".env", ".venv", ".git", "**/__pycache__"]:
+            self.assertIn(entry, lines)
+
 
 if __name__ == "__main__":
     unittest.main()

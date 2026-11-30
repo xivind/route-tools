@@ -296,21 +296,24 @@ def fetch_rides(client, first, last, include_commutes, progress, now=lambda: dat
 
 
 def streams_to_gpx(ride, streams):
+    """Write a ride's streams as GPX in the ride's own UTC offset.
+
+    A missing stream counts as empty, and points stop where the position or time stream
+    ends, so a ride with odd streams gives a short or empty track instead of an error.
+    """
     gpx = gpxpy.gpx.GPX()
     track = gpxpy.gpx.GPXTrack(name=ride.name)
     gpx.tracks.append(track)
     segment = gpxpy.gpx.GPXTrackSegment()
     track.segments.append(segment)
-    zone = timezone(ride.utc_offset)
-    latlng = streams["latlng"]["data"]
-    times = streams["time"]["data"]
-    altitudes = streams.get("altitude", {}).get("data")
-    start = ride.start.astimezone(zone)
-    for index, (latitude, longitude) in enumerate(latlng):
+    latlng = streams.get("latlng", {}).get("data", [])
+    times = streams.get("time", {}).get("data", [])
+    altitudes = streams.get("altitude", {}).get("data", [])
+    start = ride.start.astimezone(timezone(ride.utc_offset))
+    for index, ((latitude, longitude), seconds) in enumerate(zip(latlng, times)):
         point = gpxpy.gpx.GPXTrackPoint(
-            latitude=latitude, longitude=longitude,
-            time=start + timedelta(seconds=times[index]))
-        if altitudes is not None:
+            latitude=latitude, longitude=longitude, time=start + timedelta(seconds=seconds))
+        if index < len(altitudes):
             point.elevation = altitudes[index]
         segment.points.append(point)
     return gpx.to_xml()

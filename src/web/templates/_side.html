@@ -11,14 +11,14 @@
 <div id="source-panel">
 {% if state.source == "gpx" %}
 {% if state.view == "result" and state.uploads %}
-<div class="li" style="padding:0">{{ icon("file") }}<div class="grow"><span class="name">{{ state.uploads|length }} GPX file{{ "" if state.uploads|length == 1 else "s" }}</span><span class="small">{{ state.uploads|first }}{% if state.uploads|length > 1 %} and {{ state.uploads|length - 1 }} more{% endif %}</span></div><button class="btn" type="button" hx-post="/gpx/clear" hx-target="#source-panel" hx-swap="outerHTML">Change files</button></div>
+<div class="li summary-row">{{ icon("file") }}<div class="grow"><span class="name">{{ state.uploads|length }} GPX file{{ "" if state.uploads|length == 1 else "s" }}</span><span class="small">{{ state.uploads|first }}{% if state.uploads|length > 1 %} and {{ state.uploads|length - 1 }} more{% endif %}</span></div><button class="btn" type="button" hx-post="/gpx/clear" hx-target="#source-panel" hx-swap="innerHTML">Change files</button></div>
 {% else %}
 {% include "_source_gpx.html" %}
 {% endif %}
 {% else %}
 {% if state.view == "result" and state.fetch %}
 {% set fetched = state.fetch.rides %}
-<div class="li" style="padding:0">{{ icon("route") }}<div class="grow"><span class="name">{{ fetched|length }} ride{{ "" if fetched|length == 1 else "s" }} from Strava</span><span class="small">{% if fetched %}{{ (fetched|first).local_date|date_range((fetched|last).local_date) }}{% endif %}</span></div><button class="btn" type="button" hx-get="/rides" hx-target="#main" hx-swap="innerHTML">Change rides</button></div>
+<div class="li summary-row">{{ icon("route") }}<div class="grow"><span class="name">{{ fetched|length }} ride{{ "" if fetched|length == 1 else "s" }} from Strava</span><span class="small">{% if fetched %}{{ (fetched|first).local_date|date_range((fetched|last).local_date) }}{% endif %}</span></div><button class="btn" type="button" hx-get="/rides" hx-target="#main" hx-swap="innerHTML">Change rides</button></div>
 {% else %}
 {% include "_source_strava.html" %}
 {% endif %}
