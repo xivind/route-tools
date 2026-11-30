@@ -74,3 +74,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `fetch_rides` refuses more than 85 usable rides before any stream call, then checks quota for the exact usable count; the ride's own UTC offset is written into the GPX timestamps, so the generator dates an after-midnight ride by its local day.
 - Deviations: none.
 - Open: a live Strava fetch is still needed to confirm the stream keys and offsets against the real API.
+
+## Task 8: One background job at a time
+- Status: done
+- Commit: `Add a one-at-a-time background job runner`.
+- Files: created `src/web/jobs.py`, `tests/test_web_jobs.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 62 tests OK.
+- Decisions: `finished` is set last inside a `finally`, so a reader never sees a finished job without its result or error; `take_finished` clears the runner and the thread reference under the same lock, which is what frees it for the next job.
+- Deviations: none.
+- Open: none.
