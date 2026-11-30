@@ -192,7 +192,7 @@ as you do not use Strava.
 Create or reuse an API application at https://www.strava.com/settings/api.
 Set its **Authorization Callback Domain** to the host name you open the app
 on — for example `localhost`, or your server's name if you open
-`http://myserver:8001`. `localhost` always works. Put the Client ID and Client
+`http://myserver:8006`. `localhost` always works. Put the Client ID and Client
 Secret in `.env` (copy `.env.example`), and press **Connect with Strava** once
 after each restart. The tokens stay in memory only.
 
@@ -207,13 +207,13 @@ only when **Include commutes** is ticked.
 Copy `.env.example` to `.env` and fill it in. Set `TZ` in `.env` to your own
 time zone, for example `TZ=Europe/Oslo`, so the from and to dates match your
 local days; without it the container runs on UTC. Change `HOST_PORT` at the top
-of `create-container-route-tools.sh` if 8001 is taken. Then run the script:
+of `create-container-route-tools.sh` if 8006 is taken. Then run the script:
 
 ~~~bash
 ./create-container-route-tools.sh
 ~~~
 
-Open `http://<host>:8001`. Logs are in `docker logs route-tools`. The
+Open `http://<host>:8006`. Logs are in `docker logs route-tools`. The
 command-line tool is inside the container too, but its GPX files must be in the
 container first, and the result is written inside the container (to
 `/app/docs`), so copy both with `docker cp`:

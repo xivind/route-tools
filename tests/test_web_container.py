@@ -24,7 +24,7 @@ class ContainerFilesTests(unittest.TestCase):
     def test_create_script_has_no_personal_paths_and_uses_env_file(self):
         text = (REPO / "create-container-route-tools.sh").read_text()
         self.assertIn("--env-file", text)
-        self.assertIn("HOST_PORT=8001", text)
+        self.assertIn("HOST_PORT=8006", text)
         self.assertNotIn("/home/", text)
         self.assertTrue(os.access(REPO / "create-container-route-tools.sh", os.X_OK))
 

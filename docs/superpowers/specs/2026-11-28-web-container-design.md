@@ -64,7 +64,7 @@ The repository is public, so it must stay generic: nothing specific to the owner
 - A Strava app has one Authorization Callback Domain (plus `localhost` and
   `127.0.0.1`, always allowed), set at strava.com/settings/api. The OAuth
   redirect only works if the host the user opens Route Tools on matches it (for
-  example `myserver` for `http://myserver:8001/`). It only matters for new
+  example `myserver` for `http://myserver:8006/`). It only matters for new
   authorizations; other apps refreshing their existing tokens are unaffected.
 - The generator only reads files matching `*.gpx` (case-sensitive on Linux),
   uses the file name as fallback track name and date, and dates a ride by the
@@ -259,7 +259,7 @@ tests/test_web_*.py            unittest
   `HEALTHCHECK` every 600 s running `web/healthcheck.py` against `/health`.
 - `create-container-route-tools.sh`: stop and remove the old container and image, rebuild, then
   `docker run -d --name=route-tools --env-file .env --restart unless-stopped -p <host port>:8000`.
-  Host port (default 8001, as 8000 is often taken) is a variable at the top; the
+  Host port (default 8006, chosen by the owner) is a variable at the top; the
   time zone comes from `TZ` in `.env`; no personal paths, no mounts.
 - `.env.example` lists the two Strava variables with empty values and a
   commented-out `TZ` example.
@@ -317,7 +317,7 @@ README's pip line for the CLI stays valid.
 - Streams for all usable listed rides are fetched in step one, so step two needs
   no Strava calls.
 - Progress by htmx polling of a background job rather than server-sent events.
-- Host port 8001 by default.
+- Host port 8006 by default (changed from 8001 by the owner).
 - Spec written in English, in `docs/superpowers/specs/`.
 
 ## Left to the builder

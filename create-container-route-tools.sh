@@ -2,7 +2,7 @@
 # Builds the image and (re)starts the Route Tools container. Needs a .env file next to this script.
 set -o xtrace
 
-HOST_PORT=8001
+HOST_PORT=8006
 NAME=route-tools
 
 cd "$(dirname "$0")"

@@ -217,3 +217,8 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - Commit: `Take the container time zone from TZ in .env`.
 - Changed: the script (no `-e TZ`), `.env.example` (commented `# TZ=Europe/Oslo`; an empty `TZ=` would force UTC when running locally with `uv run --env-file`), README "Docker", the spec's Container section; one test added in `tests/test_web_container.py`.
 - Tests: `uv run python -m unittest discover -s tests -v` → 117 tests OK.
+
+## Favicon and host port
+- Status: done, at the owner's request after review. Commits: `Add a favicon: the chart-pie wheel icon on the accent colour` and `Map the container to host port 8006`.
+- Favicon: `src/web/static/favicon.svg` (Lucide `chart-pie` in white on the accent), linked from `base.html`; checked in Chrome at 16 and 32 px.
+- Port: `HOST_PORT=8006` in the create script (was 8001); README, spec and the container test follow. The container still listens on 8000. Tests: 118 OK.
