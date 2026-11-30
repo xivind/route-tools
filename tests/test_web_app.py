@@ -91,6 +91,13 @@ class ShellTests(AppTestCase):
         self.assertIn("/strava/connect", html)
         self.assertIn("connect-with-strava-orange@2x.png", html)
 
+    def test_page_has_favicon(self):
+        self.assertIn('<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">',
+                      self.client.get("/").text)
+        icon = self.client.get("/static/favicon.svg")
+        self.assertEqual(icon.status_code, 200)
+        self.assertIn("image/svg+xml", icon.headers["content-type"])
+
     def test_unknown_source_is_404(self):
         self.assertEqual(self.client.get("/source/ftp").status_code, 404)
 
