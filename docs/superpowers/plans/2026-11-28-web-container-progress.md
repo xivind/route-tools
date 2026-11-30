@@ -47,3 +47,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `make_wheel` writes into `<gpx_dir>/out` and reads the bytes back, so callers never handle file paths; `load_generator` is cached and calls `matplotlib.use("Agg")` once; totals reuse the generator's own `summarize` so the elapsed string matches the wheel; a missing output file means no tracks and raises `NoTracksError`.
 - Deviations: the test file adds the `tests/` directory to `sys.path` so `from test_transit import point, write_gpx, white_tiles` also works when running `tests.test_web_wheel` alone (the plan only shows the `discover -s tests` command).
 - Open: none.
+
+## Task 5: Strava sign-in and tokens
+- Status: done
+- Commit: `Add Strava sign-in with tokens kept in memory`.
+- Files: created `src/web/strava.py`, `tests/test_web_strava.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 44 tests OK.
+- Decisions: the `state` is cleared before the token exchange and on a mismatch, so a stale callback cannot be replayed; a failed refresh clears the tokens, forcing a fresh connect; every POST uses `timeout=15`.
+- Deviations: none.
+- Open: a real Strava app and login are still needed to exercise the redirect end to end.
