@@ -29,3 +29,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: fixed English weekday/month tuples instead of `strftime`, so output is locale-independent; `file_size` rounds KB (minimum 1) and shows MB with one decimal.
 - Deviations: none.
 - Open: none.
+
+## Task 3: Wheel options and safe GPX names
+- Status: done
+- Commit: `Add wheel options and safe GPX file names`.
+- Files: created `src/web/wheel.py`, `tests/test_web_wheel.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 35 tests, OK.
+- Decisions: `transparent_theme` is only read (and validated) when the background is transparent, otherwise ignored; `map_scale` is only validated for PNG output; `parse_options` collects every error instead of stopping at the first.
+- Deviations: none.
+- Open: none.
