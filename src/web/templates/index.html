@@ -2,7 +2,7 @@
 {% block body %}
 <main class="wrap">
 {% include "_side.html" %}
-<div class="main" id="main">{% include "_empty.html" %}</div>
+<div class="main" id="main">{{ main|safe }}</div>
 </main>
-<div id="toasts"></div>
+<div id="toasts">{% if toast %}{% include "_toast.html" %}{% endif %}</div>
 {% endblock %}

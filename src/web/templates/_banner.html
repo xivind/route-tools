@@ -1,0 +1,12 @@
+{% from "_icons.html" import icon %}
+<div class="banner" role="alert">
+{{ icon("triangle-alert") }}
+<div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:0">
+<p style="font-weight:600">{{ banner.title }}</p>
+{% if banner.text %}<p class="small" style="color:var(--ink)">{{ banner.text }}</p>{% endif %}
+{% if banner.retry %}
+<button class="btn" type="button" hx-post="/generate" hx-include="#wheel-form" hx-target="#main" hx-swap="innerHTML">{{ icon("refresh-cw") }}Try again</button>
+{% endif %}
+</div>
+<button class="x btn" type="button" aria-label="Close" data-remove=".banner" style="border:0;width:44px;padding:0">{{ icon("x") }}</button>
+</div>

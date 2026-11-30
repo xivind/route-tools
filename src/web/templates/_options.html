@@ -7,7 +7,7 @@
 <button class="btn primary wide" type="button" disabled>{{ icon("chart-pie") }}Make wheel</button>
 <p class="small">Available again when this wheel is ready.</p>
 {% else %}
-<form id="wheel-form">
+<form id="wheel-form" hx-post="/generate" hx-target="#main" hx-swap="innerHTML">
 <div class="field"><p class="label">Output</p>
 <div class="seg" role="radiogroup" aria-label="Output">
 <label class="{% if state.options.output == "png" %}on{% endif %}"><input type="radio" name="output" value="png"{% if state.options.output == "png" %} checked{% endif %}>PNG image</label>

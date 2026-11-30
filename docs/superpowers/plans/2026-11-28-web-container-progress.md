@@ -92,3 +92,12 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: `tokens.css` is a byte-for-byte copy of the design profile, and the test compares the bytes; `describe_options` is registered as a Jinja global so the options card can show it while busy; the show/hide of "Labels" and "Map scale" is pure CSS `:has()`; the Strava connect button is a placeholder anchor to `/strava/connect` (the route arrives in Task 11).
 - Deviations: Jinja has no `%g` filter, so the options card uses `"%g"|format(...)` where the plan's wording implied `:g` formatting.
 - Open: the page has not been compared by eye with `design/route-tools/sketches/1-gpx-ready.html` (no browser binary on this machine); see Not verified.
+
+## Task 10: GPX upload, generation, progress and result
+- Status: done
+- Commit: `Add GPX upload, wheel generation, progress and result views`.
+- Files: changed `src/web/main.py`, `src/web/templates/_source_gpx.html`, `_options.html`, `_side.html`, `index.html`, `src/web/static/main.js`; created `src/web/templates/_status.html`, `_result.html`, `_banner.html`, `_toast.html`; added `GpxFlowTests` to `tests/test_web_app.py`.
+- Tests: `uv run python -m unittest discover -s tests -v` → 76 tests OK.
+- Decisions: the result view's "Rides" summary lives in `_side.html`'s `#source-panel` (the sketches put it in the side card), so "Change files" can swap it back for the drop zone; `file_size` is fed `data|length` because the template holds bytes, not sizes; the upload error and the "Add at least one GPX file." error both render from one merged value so either path shows it.
+- Deviations: the CSS the plan lists for Task 10 (`app.css`) was already added with the Task 9 copy (sliding bar, checkerboard frame, toast countdown, `#toasts` container); no further `app.css` change was needed. `test_web_app.py` now inserts the `tests/` folder on `sys.path` to reuse `point`/`white_tiles` from `tests/test_transit.py`, as `tests/test_web_wheel.py` does.
+- Open: none.
