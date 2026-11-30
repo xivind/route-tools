@@ -10,7 +10,8 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 - Docker is not installed on this machine, so the image build, `HEALTHCHECK` and container run (Task 12) cannot be checked here; the same files were checked without Docker instead (uvicorn with the log config, `web/healthcheck.py` against the running server, `generate-wheel.py --help`).
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
-- No browser binary was found on this machine, so the page cannot be compared by eye with the sketches (`design/route-tools/sketches/`) here, and the ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) is only exercised by reading the rendered HTML, not in a browser.
+- No browser binary was found on this machine, so the page cannot be compared by eye with the sketches (`design/route-tools/sketches/`) here, and the ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) is only exercised by reading the rendered HTML, not in a browser. The layout at about 400 px width is likewise unchecked.
+- That other apps sharing the same Strava API application keep syncing while this app runs (the reason it leaves 10 of the 100 quarter-hour requests free) cannot be checked here, because no real Strava application or login is available.
 
 ## Task 1: Project setup
 - Status: done
@@ -128,3 +129,71 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - Decisions: the three new sections (`## Web app`, `## Strava API app`, `## Docker`) sit after `### Publish on GitHub Pages` and before `## How to use with Strava Data`, so the command-line instructions stay together and the web app follows them; the local run command is written without `--reload` (that flag is only for development); the README keeps its existing `~~~` fences and `powershell` examples, and the new examples use `~~~bash` like the existing pip block.
 - Deviations: none.
 - Open: none.
+
+## Ready for review
+
+All fourteen tasks are done. Commits on this branch that are not on `main` (`git log --oneline main..web-container`):
+
+```
+6603897 Document the web app, Strava setup and Docker in the README
+8d3f8f1 Add Dockerfile, container script, health check and log config
+3d81c87 Add Strava connect, ride fetch with progress and ride selection
+53e4200 Add GPX upload, wheel generation, progress and result views
+273cf60 Add web app shell, layout and static files
+199e535 Add a one-at-a-time background job runner
+7a3d8e4 Fetch Strava streams with progress and write them as GPX
+a2e410a Add Strava ride list, filters and request quota check
+a09ef51 Add Strava sign-in with tokens kept in memory
+9254192 Run the generator from the web layer and read totals
+979c711 Add wheel options and safe GPX file names
+9f5c3fc Add UI formatting helpers
+ef698e4 Add project dependencies and web package skeleton
+2d2bee5 Cap Strava fetch at 85 rides so it fits the free quarter-hour quota
+db114eb Fix plan and CLAUDE.md after review: htmx error swaps, FastAPI name clashes, views, tzdata
+7103b5b Add CLAUDE.md and implementation plan for the web app
+2496d35 Add Route Tools design profile and approved sketches
+d23ca76 Spec: totals above the result
+0e7b866 Add design spec for web app in a container
+```
+
+The last six (from `2d2bee5` down) are the spec, plan and design commits that were already on the branch before Task 1; the thirteen above them are one commit per task.
+
+**Test count:** `uv run python -m unittest discover -s tests -v` → **93 tests, all OK**.
+
+### Checks run for this task
+
+- `uv run python -m unittest discover -s tests -v` → 93 tests, all OK.
+- `git diff main --stat -- src/generate-wheel.py src/templates tests/test_interactive_wheel.py tests/test_transit.py tests/test_wheel_layout.py` → no output, so the generator, `src/templates/` and the three original test files are untouched.
+- `git grep -nE 'STRAVA_CLIENT_SECRET=.+|client_secret": "[^"]{8,}'` → one hit, `docs/superpowers/plans/2026-11-28-web-container.md:1337`, which is this command written out in the plan itself; no real credential is in the repository (`.env.example` has empty values, and the test secrets are short stand-ins such as `"secret"`).
+- `git grep -n "/home/" -- ':!docs/superpowers' ':!tests/test_web_container.py'` → no output.
+- `uv run python src/generate-wheel.py --help` → the CLI usage is unchanged.
+- By hand through FastAPI's `TestClient` (there is no browser on this machine): GPX upload → PNG (`image/png`, PNG magic bytes, download name); the same files → both interactive pages for the default, white and transparent backgrounds (both pages answer 200, the day page is linked and the background reaches the page); a non-GPX file refused with `Only .gpx files can be added: notes.txt`; and every invalid option (`output=gif`, `background=purple`, `transparent_theme=blue`, `map_scale=50`, `transit_gap_min=0`, `transit_min_km=-1`, `transit_gap_min=abc`) shows its message in the re-rendered side panel and leaves the job runner free.
+- Not checked: the pages in a browser (no browser binary here), so the comparison with the sketches and the 400 px width layout are open (see **Not verified**).
+
+### Not verified
+
+- A real Strava login, a live ride fetch and live rate-limit behaviour. All Strava tests mock `requests`; a real API application and login are needed to walk the OAuth redirect end to end and to confirm the stream keys and the UTC offsets against the real API.
+- That other apps sharing the same Strava API application keep syncing while this app runs (why it leaves 10 of the 100 quarter-hour requests free).
+- The Docker image build, the `HEALTHCHECK` and the container run on the owner's host. Docker is not installed here; the files were checked without it instead (uvicorn with the log config, `web/healthcheck.py` against the running server, `generate-wheel.py --help`).
+- The pages in a browser, including the ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) and the layout at about 400 px width.
+
+### Blocked
+
+- None. No question in the plan turned out to be contradictory or open enough to need an answer; every decision is recorded under the task it belongs to.
+
+### Deviations from the plan
+
+- **Every task commit also contains this log.** The plan's `git add` lines list only code files; the log is added with them so the handover note lands with the change it describes.
+- **The log records commit subjects, not hashes.** The per-task format asks for the task's own commit hash, which cannot be inside the commit that writes the entry without rewriting history.
+- **Task 2:** `ride_date`/`date_range` use fixed English weekday and month tables instead of `strftime`, so the output does not depend on the machine's locale.
+- **Task 3:** `parse_options` collects every error at once instead of stopping at the first.
+- **Task 7:** more than 85 usable rides are refused before any stream request, and the quota is then checked for the exact usable count. GPX timestamps are written in the ride's own UTC offset so a ride after midnight keeps its local date. A `utc_offset` of a whole day raises `ValueError` in `timezone()`; the committed tests stay inside the valid range, and the real API does not send such an offset.
+- **Task 8:** `finished` is set last inside `finally`, and `take_finished` clears the thread together with the status, so a reader never sees a finished job without its result.
+- **Task 9:** the map-scale value is rendered with `"%g"|format(...)` because Jinja has no `%g` filter (the plan's wording implied `:g` formatting). The Labels and Map scale fields are shown and hidden with CSS `:has()`, without JavaScript.
+- **Task 10:** the file list shows `{{ data|length|file_size }}` because the template holds bytes, not a size; the upload error and the "Add at least one GPX file." error render from one merged value so either path shows it; the CSS the plan lists for this task was already added with the Task 9 stylesheet; `tests/test_web_app.py` puts the `tests/` folder on `sys.path` to reuse the helpers from `tests/test_transit.py`; the banner copy is shorter than the plan's table.
+- **Task 11:** `_result.html` and `_status.html` needed no change (the "Rides" card lives in `_side.html` as in the sketches, and `_status.html` already renders the fetch bar); the button text is plural-aware (`1 ride` / `2 rides`); the Task 9 test that asserted the fetch form on an unconnected app now connects first, and a new test covers the connect button; the ride row shows `(ride.distance_m / 1000)|km` because the `km` filter formats a value already in kilometres.
+- **Task 12 and Task 13:** no deviations from the plan's file contents.
+
+### Open items for the reviewer
+
+- Nothing is left undone in the plan. The four items under **Not verified** are the only checks that need a machine with Docker, a browser and a real Strava application.
