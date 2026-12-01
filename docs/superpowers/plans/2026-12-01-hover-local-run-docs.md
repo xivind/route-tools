@@ -217,7 +217,9 @@ git commit -m "Add run-web-app.sh to run the web app without Docker"
 ```python
 self.assertIn("## Ways to run", text)
 for needle in ["./run-web-app.sh", "--host 0.0.0.0", "uv run python src/generate-wheel.py",
-               "uv run --env-file ..\\.env uvicorn web.main:app"]:
+               "uv run --env-file ..\\.env uvicorn web.main:app", "### Set up .env",
+               "STRAVA_CLIENT_ID=", "STRAVA_CLIENT_SECRET=", "activity:read_all",
+               "restart it after a change"]:
     self.assertIn(needle, text)
 self.assertNotIn("cd src && uv run", text)
 ```
@@ -242,6 +244,19 @@ Expected: FAIL on `'## Ways to run' not found`.
      - On Windows, where the script does not run, use from the repository folder: `cd src` then `uv run --env-file ..\.env uvicorn web.main:app --log-config web/uvicorn_log_config.ini`, in a `~~~powershell` block.
      - Then a short sentence: "To run it on a server instead, see **Docker**."
   4. Under **Strava API app**, after the sentence that ends "`localhost` always works.", add: "The callback domain has no port, so `localhost` covers both the app on your computer (port 8000) and a container on the same computer (port 8006)."
+     Then, in the same section, replace "Put the Client ID and Client Secret in `.env` (copy `.env.example`), and press **Connect with Strava** once after each restart. The tokens stay in memory only." with a `### Set up .env` subsection:
+     - "Copy `.env.example` to `.env` in the repository folder and fill in the Client ID and Client Secret from the API application page:" followed by a `~~~bash` block with exactly these lines:
+
+       ```
+       STRAVA_CLIENT_ID=12345
+       STRAVA_CLIENT_SECRET=your-client-secret
+       # TZ=Europe/Oslo
+       ```
+
+     - "`TZ` is only needed in Docker; see **Docker**. `.env` is git-ignored, so the secret stays on your computer."
+     - "The app reads `.env` when it starts: restart it after a change (`Ctrl+C` and `./run-web-app.sh` again, or `./create-container-route-tools.sh`)."
+     - "Without the two Strava values the app still works with GPX files; the Strava tab then says \"Strava is not set up\"." (This matches `src/web/templates/_source_strava.html:4`.)
+     - "Press **Connect with Strava** once after each start. The app asks Strava for `activity:read_all`, read access to all your activities, so private rides are included. The tokens stay in memory only."
   5. Under **Docker**, after "Logs are in `docker logs route-tools`." nothing changes; check the section still matches `create-container-route-tools.sh` (port 8006, `.env`, `TZ`).
   6. Read the whole README once more and fix any other sentence that is now wrong about how to run, install or find logs. List each such change in the progress log.
 
