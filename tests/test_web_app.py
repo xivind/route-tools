@@ -444,6 +444,11 @@ class StravaFlowTests(AppTestCase):
         self.assertIs(main.state.fetch, earlier)
         self.assertEqual(main.state.view, "rides")
 
+    def test_options_while_busy_do_not_name_the_wheel(self):
+        html = main.side_html(busy=True)
+        self.assertIn("Available again when this is done.", html)
+        self.assertNotIn("wheel is ready", html)
+
     def test_making_a_wheel_has_no_stop_button(self):
         html = main.render("_status.html", status=jobs.JobStatus(kind="wheel", stage="Making wheel"))
         self.assertNotIn("Stop fetching", html)

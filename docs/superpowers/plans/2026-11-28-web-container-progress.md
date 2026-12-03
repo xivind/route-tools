@@ -4,7 +4,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 ## Current status (2026-12-03)
 
-- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run, reviewed by Claude. Owner follow-ups 3 are done: Stop fetching, early stop above 85 rides, Clear rides. 131 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
+- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run, reviewed by Claude. Owner follow-ups 3 are done: Stop fetching, early stop above 85 rides, Clear rides. 132 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
 - Next: the owner checks the hover states and `./run-web-app.sh` on their own machine (see **Not verified**), and tests the container and a real Strava login. Then fix what those checks find, and merge `web-container` into `main` when the owner says so.
 - When testing the CLI, pass an explicit `--output`: `--interactive` writes into the repo's `docs/` by default and overwrites the published example pages.
 
@@ -248,4 +248,4 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - Clear rides: `POST /strava/clear` forgets fetched rides, choice, dates, wheel and banner; keeps sign-in, options and GPX files. Shown under Fetch again (or Change rides) only after a fetch; disabled while a job runs.
 - Both new buttons use a `danger` outline (`.btn.danger`); icons `circle-stop` and `trash-2` (Lucide) added to `_icons.html` and the design profile.
 - Tests: 131 OK (10 new; the paging test now uses rides without GPS so it still pages). Checked in Chrome with a fake slow Strava: stop during first fetch and during a re-fetch (30 earlier rides kept), Clear rides, disabled Clear during a fetch, hover on the new buttons and real ride rows.
-- Seen, not changed: during a fetch the options card says "Available again when this wheel is ready".
+- Then, at the owner's request: while any job runs the options card says "Available again when this is done." (it named the wheel during a fetch). 132 tests OK.

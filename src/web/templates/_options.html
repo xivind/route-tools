@@ -6,7 +6,7 @@
 {% if busy %}
 <p class="small">{{ describe_options(state.options) }}</p>
 <button class="btn primary wide" type="button" disabled>{{ icon("chart-pie") }}Make wheel</button>
-<p class="small">Available again when this wheel is ready.</p>
+<p class="small">Available again when this is done.</p>
 {% else %}
 {% set ride_list = state.view == "rides" and state.fetch %}
 {% set no_rides = state.source == "strava" and not state.fetch %}
