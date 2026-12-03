@@ -270,7 +270,7 @@ class ReviewFixTests(AppTestCase):
         self.assertEqual(main.banner_for(gpxpy.gpx.GPXXMLSyntaxException("x", None))["text"],
                          "One of the files is not valid GPX. Remove it and try again.")
         self.assertEqual(main.banner_for(RuntimeError("x"))["text"],
-                         "The wheel could not be made. The details are in the log (docker logs route-tools).")
+                         "The wheel could not be made. The details are in the app's log.")
 
     def test_upload_error_is_gone_after_reload(self):
         self.upload(("notes.txt", b"hi"))

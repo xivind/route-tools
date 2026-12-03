@@ -201,7 +201,7 @@ def banner_for(error: BaseException, kind: str = "wheel") -> dict:
     if isinstance(error, (ValueError, load_generator().WheelSaveError)):
         return {"title": "The wheel could not be made", "text": str(error), "retry": None}
     return {"title": "Something went wrong",
-            "text": "The wheel could not be made. The details are in the log (docker logs route-tools).",
+            "text": "The wheel could not be made. The details are in the app's log.",
             "retry": None}
 
 

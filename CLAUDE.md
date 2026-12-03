@@ -23,7 +23,7 @@ Route Tools makes an "activity wheel": an infographic of a multi-day ride with e
 - Install: `uv sync` (creates `.venv` from `uv.lock`). Add packages with `uv add`; never edit `uv.lock` by hand.
 - Tests: `uv run python -m unittest discover -s tests -v`
 - CLI: `uv run python src/generate-wheel.py path/to/gpx_folder [--interactive] [options]`
-- Web app, locally: `cp .env.example .env` once (empty values are fine without Strava), then `cd src && uv run --env-file ../.env uvicorn web.main:app --reload --log-config web/uvicorn_log_config.ini` and open http://localhost:8000. `uv run --env-file` stops with an error if `.env` is missing.
+- Web app, locally: `cp .env.example .env` once (empty values are fine without Strava), then `./run-web-app.sh --reload` and open http://localhost:8000. The script stops with an error if `.env` is missing.
 - Container: `./create-container-route-tools.sh` (needs Docker and a `.env` file; see README).
 
 ## Rules for this repository

@@ -55,6 +55,16 @@ class ContainerFilesTests(unittest.TestCase):
         for entry in [".env", ".venv", ".git", "**/__pycache__"]:
             self.assertIn(entry, lines)
 
+    def test_run_script_starts_the_app_with_uv_and_the_env_file(self):
+        path = REPO / "run-web-app.sh"
+        text = path.read_text()
+        self.assertTrue(os.access(path, os.X_OK))
+        for needle in ['cd "$(dirname "$0")/src"', "uv run --env-file ../.env uvicorn web.main:app",
+                       "--log-config web/uvicorn_log_config.ini", '"$@"']:
+            self.assertIn(needle, text)
+        self.assertNotIn("/home/", text)
+        self.assertEqual(subprocess.run(["bash", "-n", str(path)]).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
