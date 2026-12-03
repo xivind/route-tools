@@ -254,8 +254,9 @@ only when **Include commutes** is ticked.
 
 **Stop fetching** under the progress bar stops a fetch and keeps the rides
 fetched before it. A period with more than 85 rides is refused as soon as
-they are found, without listing the rest. **Clear rides** forgets the fetched rides, the dates and the wheel,
-but keeps the Strava connection, the options and any GPX files.
+they are found, without listing the rest. **Clear rides** forgets the fetched
+rides, the dates and the wheel, but keeps the Strava connection, the options
+and any GPX files.
 
 ## Docker
 
