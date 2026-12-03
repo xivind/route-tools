@@ -4,7 +4,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 ## Current status (2026-12-03)
 
-- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run. 120 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
+- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run, reviewed by Claude. 121 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
 - Next: the owner checks the hover states and `./run-web-app.sh` on their own machine (see **Not verified**), and tests the container and a real Strava login. Then fix what those checks find, and merge `web-container` into `main` when the owner says so.
 - When testing the CLI, pass an explicit `--output`: `--interactive` writes into the repo's `docs/` by default and overwrites the published example pages.
 
@@ -18,7 +18,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
 - The GPX flow, the options, toasts, the Strava header and the 400 px layout were checked in Chrome during the review (see "Review fixes"). The ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) still needs a real Strava fetch to be seen in a browser.
 - That other apps sharing the same Strava API application keep syncing while this app runs (the reason it leaves 10 of the 100 quarter-hour requests free) cannot be checked here, because no real Strava application or login is available.
-- The hover states could not be checked in a browser here (no browser on this machine): the hand cursor and each hover appearance, that nothing moves or changes size and the normal look is unchanged, and that no tint stays after a tap in touch/device mode. The ride-row hover (`label.li`) and the Strava connect button need a real Strava fetch and keys, so they are unchecked too.
+- Hover states: Claude checked them in Chrome (hand cursor, each hover, ride rows with a fake row, nothing moves). Not checked: that no tint stays after a tap on a real touch screen.
 
 ## Task 1: Project setup
 - Status: done
@@ -239,3 +239,4 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - Deviations: none from the plan's files. Task 1 Step 6 (browser check) was skipped — no browser here; recorded under **Not verified**.
 - README Task 3 Step 3.6: no other sentences needed changing; the intro line "runs in Docker" is left as it is (still true, and `## Ways to run` follows immediately).
 - Open: the owner checks the hover states and `./run-web-app.sh` by eye.
+- Claude's review (2026-12-03): code matches the plan; 120 tests OK; hover states checked in Chrome. Of the five minor points, two fixed: the README intro now says the web app runs on your computer or in Docker, and `run-web-app.sh` says "Copy .env.example to .env first" when `.env` is missing (new test; checked from `/tmp` with and without `.env`). The other three are kept as they are. 121 tests OK.

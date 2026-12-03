@@ -1,8 +1,10 @@
 """The container files: the Dockerfile, the run script, the health check and the log config."""
 import configparser
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -47,6 +49,7 @@ class ContainerFilesTests(unittest.TestCase):
         self.assertIn("Authorization Callback Domain", text)
         self.assertIn("python src\\generate-wheel.py", text)
         self.assertIn("## Ways to run", text)
+        self.assertIn("runs on your computer or in Docker", text)
         for needle in ["./run-web-app.sh", "--host 0.0.0.0", "uv run python src/generate-wheel.py",
                        "uv run --env-file ..\\.env uvicorn web.main:app", "### Set up .env",
                        "STRAVA_CLIENT_ID=", "STRAVA_CLIENT_SECRET=", "activity:read_all",
@@ -71,6 +74,15 @@ class ContainerFilesTests(unittest.TestCase):
             self.assertIn(needle, text)
         self.assertNotIn("/home/", text)
         self.assertEqual(subprocess.run(["bash", "-n", str(path)]).returncode, 0)
+
+    def test_run_script_without_env_file_says_to_copy_the_example(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "run-web-app.sh"
+            shutil.copy(REPO / "run-web-app.sh", script)
+            (Path(tmp) / "src").mkdir()
+            result = subprocess.run(["bash", str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Copy .env.example to .env", result.stderr)
 
 
 if __name__ == "__main__":

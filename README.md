@@ -2,7 +2,7 @@
 
 Python script for generating an activity wheel infographics for multi day rides based on gpx data.
 
-The wheel can be made from the command line or from a small web app that runs in Docker and can fetch rides from Strava.
+The wheel can be made from the command line or from a small web app that runs on your computer or in Docker and can fetch rides from Strava.
 
 ## Ways to run
 
