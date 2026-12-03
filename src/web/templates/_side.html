@@ -19,6 +19,7 @@
 {% if state.view == "result" and state.fetch %}
 {% set fetched = state.fetch.rides %}
 <div class="li summary-row">{{ icon("route") }}<div class="grow"><span class="name">{{ fetched|length }} ride{{ "" if fetched|length == 1 else "s" }} from Strava</span><span class="small">{% if fetched %}{{ (fetched|first).local_date|date_range((fetched|last).local_date) }}{% endif %}</span></div><button class="btn" type="button" hx-get="/rides" hx-target="#main" hx-swap="innerHTML">Change rides</button></div>
+{% include "_clear_rides.html" %}
 {% else %}
 {% include "_source_strava.html" %}
 {% endif %}

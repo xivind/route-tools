@@ -221,6 +221,8 @@ def _wheel_work(uploads: dict, rides: list, options):
 
 
 def _apply(job) -> None:
+    if job.cancelled:
+        return
     if job.error is not None:
         state.banner = banner_for(job.error, job.kind)
         return
@@ -294,6 +296,8 @@ def _parse_day(text: str):
 def _finished_toast(finished) -> str | None:
     if finished is None or finished.error is not None:
         return None
+    if finished.cancelled:
+        return "Fetch stopped"
     if finished.kind == "wheel":
         return "Wheel ready"
     count = len(finished.result.rides)
@@ -425,6 +429,28 @@ def strava_fetch(request: Request, first: str = Form("", alias="from"),
     return _start("fetch", "Fetching from Strava",
                   lambda progress: fetch_rides(state.client, first_day, last_day,
                                                include_commutes, progress))
+
+
+@app.post("/strava/fetch/stop", response_class=HTMLResponse)
+def strava_fetch_stop(request: Request):
+    state.jobs.cancel("fetch")
+    return status(request)
+
+
+@app.post("/strava/clear", response_class=HTMLResponse)
+def strava_clear():
+    """Forget the fetched rides, their choice, the dates and the wheel; keep sign-in, options and GPX files."""
+    require_strava()
+    _collect_finished()
+    if state.jobs.busy():
+        return HTMLResponse(_busy_html())
+    state.fetch = None
+    state.chosen = None
+    state.fetch_form = dict(EMPTY_FETCH_FORM)
+    state.result = None
+    state.banner = None
+    state.view = "empty"
+    return HTMLResponse(main_html() + side_html(oob=True))
 
 
 @app.post("/generate", response_class=HTMLResponse)

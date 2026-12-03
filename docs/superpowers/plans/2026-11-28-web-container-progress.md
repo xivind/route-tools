@@ -4,7 +4,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 ## Current status (2026-12-03)
 
-- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run, reviewed by Claude. 121 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
+- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run, reviewed by Claude. Owner follow-ups 3 are done: Stop fetching, early stop above 85 rides, Clear rides. 131 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
 - Next: the owner checks the hover states and `./run-web-app.sh` on their own machine (see **Not verified**), and tests the container and a real Strava login. Then fix what those checks find, and merge `web-container` into `main` when the owner says so.
 - When testing the CLI, pass an explicit `--output`: `--interactive` writes into the repo's `docs/` by default and overwrites the published example pages.
 
@@ -16,7 +16,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 
 - Docker is not installed on this machine, so the image build, `HEALTHCHECK` and container run (Task 12) cannot be checked here; the same files were checked without Docker instead (uvicorn with the log config, `web/healthcheck.py` against the running server, `generate-wheel.py --help`).
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
-- The GPX flow, the options, toasts, the Strava header and the 400 px layout were checked in Chrome during the review (see "Review fixes"). The ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) still needs a real Strava fetch to be seen in a browser.
+- The GPX flow, the options, toasts, the Strava header and the 400 px layout were checked in Chrome during the review (see "Review fixes"). The ride list (day colours, the chosen count, `Choose all`/`Choose none`) was seen in Chrome with a fake Strava (Follow-ups 3); a real Strava fetch is still unchecked.
 - That other apps sharing the same Strava API application keep syncing while this app runs (the reason it leaves 10 of the 100 quarter-hour requests free) cannot be checked here, because no real Strava application or login is available.
 - Hover states: Claude checked them in Chrome (hand cursor, each hover, ride rows with a fake row, nothing moves). Not checked: that no tint stays after a tap on a real touch screen.
 
@@ -240,3 +240,12 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - README Task 3 Step 3.6: no other sentences needed changing; the intro line "runs in Docker" is left as it is (still true, and `## Ways to run` follows immediately).
 - Open: the owner checks the hover states and `./run-web-app.sh` by eye.
 - Claude's review (2026-12-03): code matches the plan; 120 tests OK; hover states checked in Chrome. Of the five minor points, two fixed: the README intro now says the web app runs on your computer or in Docker, and `run-web-app.sh` says "Copy .env.example to .env first" when `.env` is missing (new test; checked from `/tmp` with and without `.env`). The other three are kept as they are. 121 tests OK.
+
+## Owner follow-ups 3: stop a fetch, early stop, clear rides
+- Status: done by Claude at the owner's request (owner chose: Clear rides resets the Strava part only; Claude builds it).
+- Stop fetching: `JobRunner.cancel(kind)` sets `stopping`; the job's next `progress` call raises `JobCancelled`, so it stops between Strava requests. `list_rides` calls `before_page` before each page, so listing can stop too. Earlier rides are kept; toast "Fetch stopped". Making the wheel cannot be stopped (one generator call).
+- Early stop: `list_rides` stops paging once more than 85 rides with GPS are found, saving quota on a too-long period; the message is now "More than 85 rides found. …".
+- Clear rides: `POST /strava/clear` forgets fetched rides, choice, dates, wheel and banner; keeps sign-in, options and GPX files. Shown under Fetch again (or Change rides) only after a fetch; disabled while a job runs.
+- Both new buttons use a `danger` outline (`.btn.danger`); icons `circle-stop` and `trash-2` (Lucide) added to `_icons.html` and the design profile.
+- Tests: 131 OK (10 new; the paging test now uses rides without GPS so it still pages). Checked in Chrome with a fake slow Strava: stop during first fetch and during a re-fetch (30 earlier rides kept), Clear rides, disabled Clear during a fetch, hover on the new buttons and real ride rows.
+- Seen, not changed: during a fetch the options card says "Available again when this wheel is ready".

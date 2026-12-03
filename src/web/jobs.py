@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from typing import Callable
 
 
+class JobCancelled(Exception):
+    pass
+
+
 @dataclass
 class JobStatus:
     kind: str
@@ -15,6 +19,8 @@ class JobStatus:
     finished: bool = False
     error: BaseException | None = None
     result: object = None
+    stopping: bool = False
+    cancelled: bool = False
 
 
 class JobRunner:
@@ -36,6 +42,8 @@ class JobRunner:
 
         def progress(done, total, label):
             with self._lock:
+                if self.status.stopping:
+                    raise JobCancelled()
                 self.status.done = done
                 self.status.total = total
                 self.status.label = label
@@ -43,6 +51,9 @@ class JobRunner:
         def run():
             try:
                 result = work(progress)
+            except JobCancelled:
+                with self._lock:
+                    self.status.cancelled = True
             except BaseException as exc:
                 logging.exception("Background job failed")
                 with self._lock:
@@ -57,6 +68,18 @@ class JobRunner:
         self._thread = threading.Thread(target=run, daemon=True)
         self._thread.start()
         return True
+
+    def cancel(self, kind: str) -> bool:
+        """Ask a running job of this kind to stop.
+
+        The work stops at its next `progress` call, which raises `JobCancelled`; a job
+        that is waiting on a request stops when that request returns.
+        """
+        with self._lock:
+            if self.status is None or self.status.finished or self.status.kind != kind:
+                return False
+            self.status.stopping = True
+            return True
 
     def take_finished(self):
         with self._lock:

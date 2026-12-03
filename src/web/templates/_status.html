@@ -8,5 +8,8 @@
 <div class="bar slide" role="progressbar" aria-label="{{ status.stage }}" aria-valuetext="In progress"><span></span></div>
 <p class="small ink">{{ status.label }}</p>
 {% endif %}
+{% if status.kind == "fetch" and status.stopping %}<p class="small ink">Stopping</p>
+{% elif status.kind == "fetch" %}<button class="btn danger wide" type="button" hx-post="/strava/fetch/stop" hx-target="closest .status" hx-swap="outerHTML">{{ icon("circle-stop") }}Stop fetching</button>
+{% endif %}
 {% if status.kind == "wheel" and state.options.output == "png" %}<p class="small">A PNG usually takes 10 to 40 seconds.</p>{% endif %}
 </section>

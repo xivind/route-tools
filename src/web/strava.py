@@ -243,12 +243,18 @@ class StravaClient:
                 f"Strava answered with an error (HTTP {response.status_code}). Try again later.")
         return response
 
-    def list_rides(self, first, last, include_commutes):
+    def list_rides(self, first, last, include_commutes, before_page=lambda: None):
+        """List the rides in the period, oldest first.
+
+        Stops paging once more than `MAX_RIDES` rides with GPS are found, since such a
+        fetch is refused anyway; `before_page` runs before each request.
+        """
         after, before = period_bounds(first, last)
         rides = []
         quota = None
         page = 1
         while True:
+            before_page()
             response = self._get(f"{API_URL}/athlete/activities", {
                 "after": after, "before": before, "page": page, "per_page": PAGE_SIZE,
             })
@@ -260,7 +266,7 @@ class StravaClient:
                 if item.get("commute") and not include_commutes:
                     continue
                 rides.append(ride_from_summary(item))
-            if len(items) < PAGE_SIZE:
+            if len(items) < PAGE_SIZE or sum(ride.has_gps for ride in rides) > MAX_RIDES:
                 break
             page += 1
         rides.sort(key=lambda ride: ride.start)
@@ -281,11 +287,12 @@ class FetchResult:
 
 def fetch_rides(client, first, last, include_commutes, progress, now=lambda: datetime.now().astimezone()):
     progress(0, None, "Finding rides")
-    rides, quota = client.list_rides(first, last, include_commutes)
+    rides, quota = client.list_rides(first, last, include_commutes,
+                                     lambda: progress(0, None, "Finding rides"))
     usable = [ride for ride in rides if ride.has_gps]
     if len(usable) > MAX_RIDES:
         raise TooManyRidesError(
-            f"{len(usable)} rides found. At most {MAX_RIDES} can be fetched at a time. "
+            f"More than {MAX_RIDES} rides found. At most {MAX_RIDES} can be fetched at a time. "
             "Choose a shorter period.", count=len(usable))
     check_quota(quota, len(usable), now())
     streams = {}

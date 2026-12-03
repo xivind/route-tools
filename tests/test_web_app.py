@@ -1,5 +1,6 @@
 import os
 import sys
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 import threading
@@ -17,7 +18,7 @@ from fastapi.testclient import TestClient
 from test_transit import point, white_tiles
 from test_web_strava import summary, token_response
 
-from web import main, strava, wheel
+from web import jobs, main, strava, wheel
 
 
 def gpx_document(day):
@@ -414,6 +415,89 @@ class StravaFlowTests(AppTestCase):
         html = self.client.get("/status").text
         self.assertIn('<div id="conn" class="conn" hx-swap-oob="true">', html)
         self.assertIn("Strava not connected", html)
+
+    def test_stop_fetching_keeps_the_earlier_rides(self):
+        self.connect()
+        earlier = strava.FetchResult(rides=[strava.ride_from_summary(summary(9))], streams={})
+        main.state.fetch, main.state.view = earlier, "rides"
+        gate = threading.Event()
+        replies = iter([list_page([summary(1), summary(2)]), streams_response(), streams_response()])
+
+        def get(*args, **kwargs):
+            reply = next(replies)
+            if "streams" in args[0]:
+                gate.wait(5)
+            return reply
+
+        self.session.get.side_effect = get
+        started = self.client.post("/strava/fetch", data={"from": "2026-06-28", "to": "2026-07-06"}).text
+        self.assertIn('hx-post="/strava/fetch/stop"', started)
+        self.assertIn("Stop fetching", started)
+        stopping = self.client.post("/strava/fetch/stop").text
+        self.assertIn("Stopping", stopping)
+        self.assertNotIn("Stop fetching", stopping)
+        gate.set()
+        main.state.jobs.join()
+        html = self.client.get("/status").text
+        self.assertIn("Fetch stopped", html)
+        self.assertNotIn("Fetched", html)
+        self.assertIs(main.state.fetch, earlier)
+        self.assertEqual(main.state.view, "rides")
+
+    def test_making_a_wheel_has_no_stop_button(self):
+        html = main.render("_status.html", status=jobs.JobStatus(kind="wheel", stage="Making wheel"))
+        self.assertNotIn("Stop fetching", html)
+
+    def test_stop_without_a_fetch_running_just_shows_the_page(self):
+        response = self.client.post("/strava/fetch/stop")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Your wheel appears here", response.text)
+
+    def fetched(self):
+        self.connect()
+        main.state.source = "strava"
+        main.state.fetch = strava.FetchResult(rides=[strava.ride_from_summary(summary(1))], streams={})
+
+    def test_clear_rides_shows_only_after_a_fetch(self):
+        self.connect()
+        main.state.source = "strava"
+        self.assertNotIn("Clear rides", self.client.get("/").text)
+        self.fetched()
+        self.assertIn('hx-post="/strava/clear"', self.client.get("/").text)
+        main.state.view = "result"
+        self.assertIn("Clear rides", main.side_html())
+        self.assertRegex(main.side_html(busy=True), r'hx-post="/strava/clear"[^>]* disabled')
+
+    def test_clear_rides_resets_the_strava_part_only(self):
+        self.fetched()
+        main.state.chosen = {1}
+        main.state.fetch_form = {"from_date": "2026-06-28", "to_date": "2026-07-06", "include_commutes": True}
+        main.state.result, main.state.view = object(), "rides"
+        main.state.uploads = {"a.gpx": GPX_DAY1}
+        options = replace(wheel.DEFAULT_OPTIONS, background="white")
+        main.state.options = options
+        html = self.client.post("/strava/clear").text
+        self.assertIn("Your wheel appears here", html)
+        self.assertIn("Fetch rides", html)
+        self.assertNotIn("Clear rides", html)
+        self.assertIsNone(main.state.fetch)
+        self.assertIsNone(main.state.chosen)
+        self.assertIsNone(main.state.result)
+        self.assertEqual(main.state.view, "empty")
+        self.assertEqual(main.state.fetch_form, main.EMPTY_FETCH_FORM)
+        self.assertEqual(main.state.uploads, {"a.gpx": GPX_DAY1})
+        self.assertIs(main.state.options, options)
+        self.assertTrue(main.state.auth.connected)
+
+    def test_clear_rides_waits_for_a_running_job(self):
+        self.fetched()
+        gate = threading.Event()
+        main.state.jobs.start("wheel", "Making wheel", lambda progress: gate.wait(5))
+        html = self.client.post("/strava/clear").text
+        gate.set()
+        main.state.jobs.join()
+        self.assertIn("Another job is running", html)
+        self.assertIsNotNone(main.state.fetch)
 
     def test_connect_button_is_not_in_a_placeholder_box(self):
         html = self.client.get("/").text

@@ -252,6 +252,11 @@ The web app keeps 10 requests free for those other apps and fetches at most
 85 rides at a time. Only rides are fetched, of every cycling type; commutes
 only when **Include commutes** is ticked.
 
+**Stop fetching** under the progress bar stops a fetch and keeps the rides
+fetched before it. A period with more than 85 rides is refused as soon as
+they are found, without listing the rest. **Clear rides** forgets the fetched rides, the dates and the wheel,
+but keeps the Strava connection, the options and any GPX files.
+
 ## Docker
 
 Copy `.env.example` to `.env` and fill it in. Set `TZ` in `.env` to your own

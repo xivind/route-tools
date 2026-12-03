@@ -109,11 +109,25 @@ class ListRidesTests(unittest.TestCase):
         self.assertEqual([r.id for r in rides], [1, 3])
 
     def test_list_rides_fetches_next_page_when_page_is_full(self):
-        full = [summary(i) for i in range(200)]
+        full = [summary(i, polyline="") for i in range(200)]
         client = self.client_with_pages([full, [summary(500)]])
         rides, _ = client.list_rides(date(2026, 1, 1), date(2026, 12, 31), False)
         self.assertEqual(len(rides), 201)
         self.assertEqual(self.session.get.call_count, 2)
+
+    def test_stops_listing_once_more_than_85_rides_are_found(self):
+        full = [summary(i) for i in range(200)]
+        client = self.client_with_pages([full, full, [summary(500)]])
+        rides, _ = client.list_rides(date(2010, 1, 1), date(2026, 12, 31), False)
+        self.assertEqual(len(rides), 200)
+        self.assertEqual(self.session.get.call_count, 1)
+
+    def test_list_rides_reports_each_page_so_a_fetch_can_stop(self):
+        full = [summary(i, sport_type="Run") for i in range(200)]
+        pages = []
+        self.client_with_pages([full, [summary(500)]]).list_rides(
+            date(2026, 1, 1), date(2026, 12, 31), False, before_page=lambda: pages.append(1))
+        self.assertEqual(len(pages), 2)
 
     def test_401_disconnects(self):
         self.session.get.return_value = Mock(status_code=401, headers={})
@@ -199,6 +213,8 @@ class FetchRidesTests(unittest.TestCase):
         with self.assertRaises(strava.TooManyRidesError) as caught:
             strava.fetch_rides(client, date(2026, 1, 1), date(2026, 12, 31), False, lambda *a: None)
         self.assertEqual(caught.exception.count, 86)
+        self.assertEqual(str(caught.exception), "More than 85 rides found. At most 85 can be fetched "
+                                                "at a time. Choose a shorter period.")
         client.fetch_streams.assert_not_called()
 
 

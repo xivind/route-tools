@@ -18,5 +18,6 @@
 <p class="small">Only rides are fetched, of every type. At most 85 at a time.</p>
 <button class="btn primary wide" type="submit">{{ icon("refresh-cw") }}{% if state.fetch %}Fetch again{% else %}Fetch rides{% endif %}</button>
 </form>
+{% if state.fetch %}{% include "_clear_rides.html" %}{% endif %}
 <img class="powered-logo" src="/static/strava/powered-by-strava-orange.svg" alt="Powered by Strava">
 {% endif %}

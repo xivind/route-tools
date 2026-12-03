@@ -55,6 +55,8 @@ Lucide (ISC licence), Tabler (MIT) only where Lucide lacks a glyph. Icons ship w
 | Warning that doesn't block | `triangle-alert` |
 | Error | `octagon-alert` |
 | Close toast or banner | `x` |
+| Stop fetching | `circle-stop` |
+| Clear rides | `trash-2` |
 
 ## Strava
 
@@ -65,6 +67,8 @@ Strava requires its own artwork: the official "Connect with Strava" button for a
 - A job that runs longer than a moment shows a progress card in place of its result: a `label` naming the job, a `space-2` tall `radius-pill` bar (`surface-raised` track, `accent` fill) and a `small` line under it.
 - Fetching from Strava counts: "Fetching ride 23 of 87". Making the wheel cannot count, so the bar moves as a sliding segment and the line names the stage: "Preparing rides", "Making wheel and downloading map tiles". With reduced motion the segment stands still and the text carries the state.
 - Buttons that would start another job are disabled while one runs.
+- A Strava fetch can be stopped: a `danger` button (danger text and border on `surface`), "Stop fetching", sits under the progress bar; while the current request finishes it is replaced by "Stopping". Rides fetched earlier are kept, and a toast says "Fetch stopped". Making the wheel cannot be stopped.
+- After a fetch, a `danger` button "Clear rides" under "Fetch again" (or under "Change rides") forgets the fetched rides, their choice, the dates and the wheel. The Strava connection, the wheel options and GPX files are kept.
 - Toast for success: `ink` background, `surface` text, bottom of the screen on a phone, bottom right on desktop. It has a close button and a thin countdown bar; it disappears after 6 seconds and pauses while hovered or focused. Examples: "Fetched 87 rides", "Wheel ready".
 - Inline message on the field for rejected input, in `error-text` with the `octagon-alert` icon, shown before anything runs: "From date is after to date", "Choose at least one ride".
 - Banner for errors: a `surface` card on the grey page (a grey panel would vanish there) with a `danger` alert icon, what went wrong, what it means and a way to try again: "Strava's limit is reached. The other apps that share your Strava app also need requests. Try again at 14:15."
