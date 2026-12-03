@@ -121,6 +121,20 @@ summary{min-height:44px;display:flex;gap:8px;align-items:center;font-weight:600;
 .details-row{margin-top:12px}
 .empty-title{margin:0;font-weight:600;font-size:16px}
 .empty-text{max-width:360px}
+.btn,.tab,.seg label,label.li,.check,.toast .x,.range{cursor:pointer}
+.btn[disabled],.tab[disabled],label.li.off{cursor:default}
+@media (hover: hover) and (pointer: fine){
+  .btn:not([disabled]):hover{background:var(--surface-raised)}
+  .btn.primary:not([disabled]):hover{background:color-mix(in srgb,var(--accent) 85%,var(--ink));border-color:color-mix(in srgb,var(--accent) 85%,var(--ink))}
+  .link-btn:not([disabled]):hover{background:transparent;text-decoration:underline}
+  .tab:not(.on):not([disabled]):hover{color:var(--ink);background:var(--accent-tint)}
+  .seg label:not(:has(input:checked)):hover{background:var(--accent-tint)}
+  label.li:not(.off):hover{background:var(--accent-tint);box-shadow:-8px 0 0 var(--accent-tint),8px 0 0 var(--accent-tint)}
+  .check:hover{color:var(--accent)}
+  summary:hover{color:var(--accent)}
+  .drop:hover{border-color:var(--accent);background:var(--accent-tint)}
+  .toast .x:hover{background:color-mix(in srgb,var(--surface) 15%,transparent)}
+}
 @media (prefers-reduced-motion: reduce){
   .bar.slide span{animation:none}
   .toast .cd{animation:none;width:100%}

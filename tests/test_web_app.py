@@ -281,6 +281,30 @@ class ReviewFixTests(AppTestCase):
         self.assertIn(".seg label:has(input:checked)", css)
         self.assertNotIn('<label class="on">', self.client.get("/").text)
 
+    def test_clickable_elements_show_hand_cursor_and_hover_only_with_a_mouse(self):
+        css = (REPO / "src/web/static/app.css").read_text()
+
+        def selectors_with(declaration):
+            rules = re.findall(r"([^{}]+)\{[^}]*" + re.escape(declaration), css)
+            return {s.strip() for rule in rules for s in rule.split(",")}
+
+        pointer = selectors_with("cursor:pointer")
+        for selector in [".btn", ".tab", ".seg label", "label.li", ".check", ".toast .x", ".range", "summary"]:
+            self.assertIn(selector, pointer)
+        not_clickable = selectors_with("cursor:default")
+        for selector in [".btn[disabled]", ".tab[disabled]", "label.li.off"]:
+            self.assertIn(selector, not_clickable)
+
+        start = css.index("@media (hover: hover) and (pointer: fine){")
+        end = css.index("\n}", start)
+        inside, outside = css[start:end], css[:start] + css[end:]
+        for selector in [".btn:not([disabled]):hover", ".btn.primary:not([disabled]):hover",
+                         ".tab:not(.on):not([disabled]):hover", "label.li:not(.off):hover",
+                         ".seg label:not(:has(input:checked)):hover", ".drop:hover"]:
+            self.assertIn(selector, inside)
+        self.assertEqual(outside.count(":hover"), 1)  # only the existing toast countdown pause
+        self.assertNotIn("strava", inside)
+
     def test_templates_have_no_inline_styles_except_progress_width(self):
         for path in (REPO / "src/web/templates").glob("*.html"):
             styles = re.findall(r'style="([^"]*)"', path.read_text())

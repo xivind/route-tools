@@ -28,7 +28,7 @@ Inter (SIL Open Font License), one family. Numbers use tabular figures (`font-va
 
 ## Shape
 
-Corners: `radius-sm` inputs, checkboxes and the file drop zone; `radius-md` buttons; `radius-lg` cards, banners and the result frame; `radius-pill` badges, progress bars, switches and day swatches. Anything tapped is at least `touch-target` (44 px); text fields are 44 px tall. Cards have 16 px padding (`space-4`); ride rows 12 px (`space-3`); sections and cards are `space-6` apart.
+Corners: `radius-sm` inputs, checkboxes and the file drop zone; `radius-md` buttons; `radius-lg` cards, banners and the result frame; `radius-pill` badges, progress bars, switches and day swatches. Anything tapped is at least `touch-target` (44 px); text fields are 44 px tall. With a mouse, everything clickable shows the hand cursor and a hover state: secondary buttons turn `surface-raised`, the primary button a shade darker, unselected tabs, options and ride rows `accent-tint`, text-only controls `accent` or underlined. Disabled controls keep the normal cursor and no hover. Touch screens get no hover state. The Strava artwork has none. Cards have 16 px padding (`space-4`); ride rows 12 px (`space-3`); sections and cards are `space-6` apart.
 
 ## Icons
 
