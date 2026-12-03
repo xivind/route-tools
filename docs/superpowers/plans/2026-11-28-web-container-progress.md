@@ -2,10 +2,10 @@
 
 Handover log for the plan `2026-11-28-web-container.md`. Updated after every task. Sections at the top are running: **Blocked** (open questions) and **Not verified** (checks that could not be run here).
 
-## Current status (2026-12-01)
+## Current status (2026-12-03)
 
-- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. 118 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
-- Next: the owner tests the container and a real Strava login on their own host (see **Not verified**). Then fix what that test finds, and merge `web-container` into `main` when the owner says so.
+- All 14 plan tasks are done, Claude's review findings are fixed ("Review fixes"), and the owner's follow-ups are in: `TZ` in `.env`, a favicon, host port 8006. Owner follow-ups 2 are done: hover states, `run-web-app.sh` and the README's three ways to run. 120 tests, all OK. Branch `web-container` is pushed; not merged into `main`.
+- Next: the owner checks the hover states and `./run-web-app.sh` on their own machine (see **Not verified**), and tests the container and a real Strava login. Then fix what those checks find, and merge `web-container` into `main` when the owner says so.
 - When testing the CLI, pass an explicit `--output`: `--interactive` writes into the repo's `docs/` by default and overwrites the published example pages.
 
 ## Blocked
@@ -18,6 +18,7 @@ Handover log for the plan `2026-11-28-web-container.md`. Updated after every tas
 - A real Strava login, a live ride fetch and live rate-limit behaviour cannot be checked here; all Strava tests mock `requests`.
 - The GPX flow, the options, toasts, the Strava header and the 400 px layout were checked in Chrome during the review (see "Review fixes"). The ride-list JavaScript (day colours, the chosen count, `Choose all`/`Choose none`, the Make-wheel label) still needs a real Strava fetch to be seen in a browser.
 - That other apps sharing the same Strava API application keep syncing while this app runs (the reason it leaves 10 of the 100 quarter-hour requests free) cannot be checked here, because no real Strava application or login is available.
+- The hover states could not be checked in a browser here (no browser on this machine): the hand cursor and each hover appearance, that nothing moves or changes size and the normal look is unchanged, and that no tint stays after a tap in touch/device mode. The ride-row hover (`label.li`) and the Strava connect button need a real Strava fetch and keys, so they are unchecked too.
 
 ## Task 1: Project setup
 - Status: done
@@ -228,3 +229,13 @@ The last six (from `2d2bee5` down) are the spec, plan and design commits that we
 - Status: done, at the owner's request after review. Commits: `Add a favicon: the chart-pie wheel icon on the accent colour` and `Map the container to host port 8006`.
 - Favicon: `src/web/static/favicon.svg` (Lucide `chart-pie` in white on the accent), linked from `base.html`; checked in Chrome at 16 and 32 px.
 - Port: `HOST_PORT=8006` in the create script (was 8001); README, spec and the container test follow. The container still listens on 8000. Tests: 118 OK.
+
+## Owner follow-ups 2: hover, local run, run docs
+- Status: done. Commits: `f4660ad Show a hand cursor and hover state on clickable elements`, `517aedf Add run-web-app.sh to run the web app without Docker`, `3725b8d README: the three ways to run, with uv and run-web-app.sh`.
+- Hover: `cursor:pointer` on `.btn,.tab,.seg label,label.li,.check,.toast .x,.range`, `cursor:default` on disabled controls and unusable ride rows, and one `@media (hover: hover) and (pointer: fine)` block with the hover rules; the Strava artwork is untouched. One test in `tests/test_web_app.py`; the design profile records the rule.
+- Run script: `run-web-app.sh` cds to `src/` and runs uvicorn with `../.env` and the log config, passing extra options through; the error banner no longer names `docker logs`. Test in `tests/test_web_container.py`; `CLAUDE.md` updated. Checked from `/tmp`: `/health` 200 and uvicorn started.
+- README: new `## Ways to run`, a uv CLI example, `### On your computer` and `### Set up .env`; the container test is extended.
+- Tests: `uv run python -m unittest discover -s tests -v` → 120 tests OK.
+- Deviations: none from the plan's files. Task 1 Step 6 (browser check) was skipped — no browser here; recorded under **Not verified**.
+- README Task 3 Step 3.6: no other sentences needed changing; the intro line "runs in Docker" is left as it is (still true, and `## Ways to run` follows immediately).
+- Open: the owner checks the hover states and `./run-web-app.sh` by eye.
