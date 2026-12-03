@@ -4,6 +4,14 @@ Python script for generating an activity wheel infographics for multi day rides 
 
 The wheel can be made from the command line or from a small web app that runs in Docker and can fetch rides from Strava.
 
+## Ways to run
+
+- **Command line**: `generate-wheel.py` reads a GPX folder and writes the PNG or the interactive pages. Python with pip, or uv. → [Run script](#run-script)
+- **Web app on your computer**: `./run-web-app.sh`, open http://localhost:8000. Needs uv and a `.env` file. → [Web app](#web-app)
+- **Web app in Docker**: `./create-container-route-tools.sh`, open `http://<host>:8006`. Needs Docker and a `.env` file. → [Docker](#docker)
+
+Both web app ways read the same `.env` (copy `.env.example`); the command line needs no `.env`.
+
 ## Example output
 
 Example output for a weeks trip to Scotland. 
@@ -79,6 +87,14 @@ Run the script with the directory containing your GPX files:
 ~~~powershell
 python src\generate-wheel.py "C:\path\to\gpx_tracks"
 ~~~
+
+With uv, from the repository folder:
+
+~~~bash
+uv run python src/generate-wheel.py "path/to/gpx_tracks"
+~~~
+
+Every option below works the same way after `uv run python src/generate-wheel.py`.
 
 ### Arguments and switches
 
@@ -176,25 +192,59 @@ interactive pages, shows the totals, and lets you download the result.
 Nothing is stored: the files and the result live in memory and are gone after
 a restart.
 
-Run it locally:
+### On your computer
 
-~~~bash
-uv sync
-cp .env.example .env
-cd src && uv run --env-file ../.env uvicorn web.main:app --log-config web/uvicorn_log_config.ini
+`cp .env.example .env` once (the empty values are fine as long as you do not
+use Strava), then `./run-web-app.sh`, and open http://localhost:8000. `uv`
+installs the dependencies on the first run. Stop it with Ctrl+C. The log,
+including error details, is in that terminal.
+
+Options go to uvicorn: `./run-web-app.sh --port 8010` for another port;
+`./run-web-app.sh --host 0.0.0.0` to open it from other devices on your network
+at `http://<this computer's name>:8000` (then use that name as the Strava
+callback domain, see below).
+
+On Windows, where the script does not run, use from the repository folder:
+
+~~~powershell
+cd src
+uv run --env-file ..\.env uvicorn web.main:app --log-config web/uvicorn_log_config.ini
 ~~~
 
-Then open http://localhost:8000. The empty values in `.env` are fine as long
-as you do not use Strava.
+To run it on a server instead, see **Docker**.
 
 ## Strava API app
 
 Create or reuse an API application at https://www.strava.com/settings/api.
 Set its **Authorization Callback Domain** to the host name you open the app
 on — for example `localhost`, or your server's name if you open
-`http://myserver:8006`. `localhost` always works. Put the Client ID and Client
-Secret in `.env` (copy `.env.example`), and press **Connect with Strava** once
-after each restart. The tokens stay in memory only.
+`http://myserver:8006`. `localhost` always works. The callback domain has no
+port, so `localhost` covers both the app on your computer (port 8000) and a
+container on the same computer (port 8006).
+
+### Set up .env
+
+Copy `.env.example` to `.env` in the repository folder and fill in the Client
+ID and Client Secret from the API application page:
+
+~~~bash
+STRAVA_CLIENT_ID=12345
+STRAVA_CLIENT_SECRET=your-client-secret
+# TZ=Europe/Oslo
+~~~
+
+`TZ` is only needed in Docker; see **Docker**. `.env` is git-ignored, so the
+secret stays on your computer.
+
+The app reads `.env` when it starts: restart it after a change (`Ctrl+C` and
+`./run-web-app.sh` again, or `./create-container-route-tools.sh`).
+
+Without the two Strava values the app still works with GPX files; the Strava
+tab then says "Strava is not set up".
+
+Press **Connect with Strava** once after each start. The app asks Strava for
+`activity:read_all`, read access to all your activities, so private rides are
+included. The tokens stay in memory only.
 
 Several apps can share one Strava API application, and they then share its
 request limit: by default 100 read requests per 15 minutes and 1,000 per day.

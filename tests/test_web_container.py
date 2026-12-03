@@ -46,6 +46,13 @@ class ContainerFilesTests(unittest.TestCase):
         self.assertIn("create-container-route-tools.sh", text)
         self.assertIn("Authorization Callback Domain", text)
         self.assertIn("python src\\generate-wheel.py", text)
+        self.assertIn("## Ways to run", text)
+        for needle in ["./run-web-app.sh", "--host 0.0.0.0", "uv run python src/generate-wheel.py",
+                       "uv run --env-file ..\\.env uvicorn web.main:app", "### Set up .env",
+                       "STRAVA_CLIENT_ID=", "STRAVA_CLIENT_SECRET=", "activity:read_all",
+                       "restart it after a change"]:
+            self.assertIn(needle, text)
+        self.assertNotIn("cd src && uv run", text)
 
     def test_readme_tells_how_to_get_cli_output_out_of_the_container(self):
         self.assertIn("docker cp route-tools:/app/docs/activity_wheel.png", (REPO / "README.md").read_text())
